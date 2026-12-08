@@ -1,0 +1,12 @@
+# Dépendances de l'API Python déployée sur Vercel (api/index.py → server/app.py).
+# Versions figées : le modèle pfm-ai/models/category_model.pkl est entraîné avec cette
+# version de scikit-learn. Si vous la changez, réentraînez le modèle
+# (python -c "from models.categorisation import train_model; train_model()" dans pfm-ai/).
+fastapi==0.165.2
+pydantic==2.14.4
+psycopg[binary]==3.3.10
+scikit-learn==1.9.1
+numpy==2.5.5
+pandas==3.1.2
+joblib==1.6.0
+groq==1.7.0
