@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Modal,
   TextInput,
-  Alert,
   FlatList,
   Dimensions,
   RefreshControl,
@@ -20,8 +19,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { CATEGORY_CONFIG } from '../constants/categories';
 import CategoryIcon from '../components/CategoryIcon';
 import { api } from '../services/api';
+import { Alert } from '../utils/alert';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import ErrorState from '../components/ErrorState';
+import { formatMontant, formatDate } from '../utils/format';
+import { PROFIL, nomComplet } from '../constants/profile';
 
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -45,6 +48,7 @@ export default function HomeScreen({ navigation }) {
   const [transactions, setTransactions] = useState([]);
   const [stats, setStats]               = useState(null);
   const [loading, setLoading]           = useState(true);
+  const [error, setError]               = useState(false);
   const [refreshing, setRefreshing]     = useState(false);
   const [soldeVisible, setSoldeVisible] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -64,12 +68,13 @@ export default function HomeScreen({ navigation }) {
 
   const loadData = async () => {
     try {
+      setError(false);
       const [txData, statsData] = await Promise.all([
         api.getTransactions(), api.getStats(),
       ]);
       setTransactions(txData);
       setStats(statsData);
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); setError(true); }
     finally { setLoading(false); setRefreshing(false); }
   };
 
@@ -108,7 +113,7 @@ if(numericAmount > maxAmount){
 
  return Alert.alert(
   "Montant trop élevé",
-  `Maximum autorisé : ${maxAmount} TND`
+  `Maximum autorisé : ${formatMontant(maxAmount)}`
  );
 
 }
@@ -125,7 +130,7 @@ if(
 
 return Alert.alert(
  "Solde insuffisant",
- `Votre solde est ${soldeDisponible.toFixed(3)} TND`
+ `Votre solde est de ${formatMontant(soldeDisponible)}`
 );
 
 }
@@ -157,7 +162,7 @@ return Alert.alert(
     {
       key: 'compte',
       type: 'DÉPÔTS À VUE EN DINARS',
-      num: '0120351121003 •••• 7518',
+      num: `Compte ${PROFIL.compte}`,
       soldeLabel: 'SOLDE DISPONIBLE',
       soldeValue: solde,
       depLabel: 'TOTAL DÉPENSES',
@@ -166,7 +171,7 @@ return Alert.alert(
     {
       key: 'epargne',
       type: 'COMPTE ÉPARGNE',
-      num: '0120351121003 •••• 4521',
+      num: 'Compte •••• 4521',
       soldeLabel: 'SOLDE ÉPARGNE',
       soldeValue: (stats?.totalRevenus || 0) - (stats?.totalDepenses || 0) * 0.8,
       depLabel: 'TAUX RENDEMENT',
@@ -181,6 +186,8 @@ return Alert.alert(
     </View>
   );
 
+  if (error) return <ErrorState onRetry={() => { setLoading(true); loadData(); }} />;
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -190,10 +197,19 @@ return Alert.alert(
 
         {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Bonjour 👋</Text>
-            <Text style={styles.name}>Malek Aguir</Text>
-          </View>
+          <TouchableOpacity
+            style={styles.profileBtn}
+            onPress={() => navigation.navigate('Profil')}
+            accessibilityRole="button"
+            accessibilityLabel="Ouvrir mon profil"
+            activeOpacity={0.7}
+          >
+            <View style={styles.avatar}><Text style={styles.avatarText}>{PROFIL.initiales}</Text></View>
+            <View>
+              <Text style={styles.greeting}>Bonjour 👋</Text>
+              <Text style={styles.name}>{nomComplet}</Text>
+            </View>
+          </TouchableOpacity>
           <TouchableOpacity style={styles.notifBtn} onPress={() => setShowNotifs(true)}>
             <Ionicons name="notifications-outline" size={22} color="#0A0A0A" />
             <View style={styles.notifDot} />
@@ -232,7 +248,7 @@ return Alert.alert(
                   <Text style={styles.balanceLabel}>{item.soldeLabel}</Text>
                   {soldeVisible
                     ? <Text style={styles.balanceValue}>
-                        {item.soldeValue.toFixed(3)} <Text style={styles.balanceTND}>TND</Text>
+                        {formatMontant(item.soldeValue, { devise: false })} <Text style={styles.balanceTND}>DT</Text>
                       </Text>
                     : <Text style={styles.balanceDots}>• • • • • •</Text>
                   }
@@ -242,7 +258,7 @@ return Alert.alert(
                   <Text style={styles.balanceLabel}>{item.depLabel}</Text>
                   {soldeVisible
                     ? <Text style={styles.balanceValue}>
-                        {item.isEpargne ? `${item.depValue}%` : `${item.depValue.toFixed(3)} TND`}
+                        {item.isEpargne ? `${item.depValue}%` : formatMontant(item.depValue)}
                       </Text>
                     : <Text style={styles.balanceDots}>• • • • • •</Text>
                   }
@@ -275,7 +291,7 @@ return Alert.alert(
           <View style={styles.spendingHeader}>
             <Text style={styles.spendingTitle}>Taux de dépense ce mois</Text>
             <Text style={[styles.spendingPct, {
-              color: tauxDepense > 80 ? '#FF4757' : '#00C48C'
+              color: tauxDepense > 80 ? '#C62828' : tauxDepense > 60 ? '#9A5B00' : '#047857'
             }]}>{tauxDepense}%</Text>
           </View>
           <View style={styles.spendingTrack}>
@@ -319,10 +335,10 @@ return Alert.alert(
               <CategoryIcon category={item.category} size={16} />
               <View style={styles.txInfo}>
                 <Text style={styles.txMerchant}>{item.merchant}</Text>
-                <Text style={styles.txMeta}>{item.category} • {item.date}</Text>
+                <Text style={styles.txMeta}>{item.category} • {formatDate(item.date)}</Text>
               </View>
               <Text style={[styles.txAmount, item.amount < 0 ? styles.txExpense : styles.txIncome]}>
-                {item.amount > 0 ? '+' : ''}{item.amount.toFixed(3)} TND
+                {formatMontant(item.amount, { signe: true })}
               </Text>
             </TouchableOpacity>
           ))}
@@ -343,7 +359,7 @@ return Alert.alert(
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Notifications</Text>
               <TouchableOpacity onPress={() => setShowNotifs(false)}>
-                <Ionicons name="close" size={24} color="#999" />
+                <Ionicons name="close" size={24} color="#6B6B6B" />
               </TouchableOpacity>
             </View>
             {NOTIFICATIONS.map(n => (
@@ -389,7 +405,7 @@ return Alert.alert(
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Nouvelle transaction</Text>
               <TouchableOpacity onPress={() => setShowAddModal(false)}>
-                <Ionicons name="close" size={24} color="#999" />
+                <Ionicons name="close" size={24} color="#6B6B6B" />
               </TouchableOpacity>
             </View>
 
@@ -411,7 +427,7 @@ return Alert.alert(
             </View>
 
             <View style={styles.amountInput}>
-              <Text style={styles.amountCurrency}>TND</Text>
+              <Text style={styles.amountCurrency}>DT</Text>
               <TextInput
   style={styles.amountField}
   placeholder="0.000"
@@ -510,7 +526,7 @@ return Alert.alert(
               style={[styles.field, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
               onPress={() => setShowDatePicker(true)}
             >
-              <Text style={{ fontSize: 15, color: '#0A0A0A' }}>{newTx.date}</Text>
+              <Text style={{ fontSize: 15, color: '#0A0A0A' }}>{formatDate(newTx.date, { annee: true })}</Text>
               <Ionicons name="calendar-outline" size={18} color="#FF6B00" />
             </TouchableOpacity>
 
@@ -552,7 +568,10 @@ const styles = StyleSheet.create({
   loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
   header:             { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16 },
-  greeting:           { fontSize: 13, color: '#999' },
+  profileBtn:         { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar:             { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center' },
+  avatarText:         { color: '#fff', fontSize: 16, fontWeight: '700' },
+  greeting:           { fontSize: 13, color: '#6B6B6B' },
   name:               { fontSize: 20, fontWeight: '700', color: '#0A0A0A', marginTop: 2 },
   notifBtn:           { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F8F8F8', alignItems: 'center', justifyContent: 'center' },
   notifDot:           { position: 'absolute', top: 9, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF4757', borderWidth: 1.5, borderColor: '#fff' },
@@ -581,25 +600,25 @@ const styles = StyleSheet.create({
   spendingPct:        { fontSize: 16, fontWeight: '700' },
   spendingTrack:      { height: 5, backgroundColor: '#E0E0E0', borderRadius: 3, marginBottom: 6, overflow: 'hidden' },
   spendingFill:       { height: '100%', borderRadius: 3 },
-  spendingHint:       { fontSize: 11, color: '#999' },
+  spendingHint:       { fontSize: 12, color: '#6B6B6B' },
 
   actionsCard:        { flexDirection: 'row', backgroundColor: '#FFFFFF', marginHorizontal: 16, marginTop: 12, borderRadius: 16, paddingVertical: 16, borderWidth: 1, borderColor: '#F0F0F0', justifyContent: 'space-around' },
   actionItem:         { alignItems: 'center', flex: 1 },
   actionIcon:         { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFF4EE', alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
-  actionLabel:        { fontSize: 11, color: '#555', fontWeight: '500' },
+  actionLabel:        { fontSize: 12, color: '#3D3D3D', fontWeight: '500' },
 
-  section:            { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 100 },
+  section:            { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 110 },
   sectionHeader:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   sectionTitle:       { fontSize: 16, fontWeight: '700', color: '#0A0A0A' },
-  seeAll:             { fontSize: 13, color: '#FF6B00', fontWeight: '600' },
+  seeAll:             { fontSize: 13, color: '#B84A00', fontWeight: '600' },
 
   txRow:              { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F5F5F5', gap: 12 },
   txInfo:             { flex: 1 },
   txMerchant:         { fontSize: 14, fontWeight: '600', color: '#0A0A0A', marginBottom: 2 },
-  txMeta:             { fontSize: 12, color: '#999' },
+  txMeta:             { fontSize: 12, color: '#6B6B6B' },
   txAmount:           { fontSize: 14, fontWeight: '700' },
-  txExpense:          { color: '#0A0A0A' },
-  txIncome:           { color: '#00C48C' },
+  txExpense:          { color: '#C62828' },
+  txIncome:           { color: '#047857' },
 
   fab:                { position: 'absolute', bottom: 28, right: 20, width: 50, height: 50, borderRadius: 25, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center', elevation: 6 },
 
@@ -615,26 +634,26 @@ const styles = StyleSheet.create({
   notifContent:       { flex: 1 },
   notifTitle:         { fontSize: 13, fontWeight: '700', color: '#0A0A0A', marginBottom: 3 },
   notifMsg:           { fontSize: 12, color: '#666', lineHeight: 17, marginBottom: 4 },
-  notifTime:          { fontSize: 11, color: '#999' },
+  notifTime:          { fontSize: 11, color: '#6B6B6B' },
 
   typeToggle:         { flexDirection: 'row', backgroundColor: '#F8F8F8', borderRadius: 12, padding: 4, marginBottom: 16, gap: 4 },
   typeBtn:            { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10 },
   typeBtnDanger:      { backgroundColor: '#FF4757' },
   typeBtnSuccess:     { backgroundColor: '#00C48C' },
-  typeBtnText:        { fontSize: 14, fontWeight: '600', color: '#999' },
+  typeBtnText:        { fontSize: 14, fontWeight: '600', color: '#6B6B6B' },
 
   amountInput:        { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8F8F8', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 14, gap: 8 },
-  amountCurrency:     { fontSize: 16, fontWeight: '600', color: '#999' },
+  amountCurrency:     { fontSize: 16, fontWeight: '600', color: '#6B6B6B' },
   amountField:        { flex: 1, fontSize: 26, fontWeight: '700', color: '#0A0A0A' },
 
-  fieldLabel:         { fontSize: 11, fontWeight: '600', color: '#999', marginBottom: 8, marginTop: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
-  autoTag:            { fontSize: 10, color: '#FF6B00', fontWeight: '700', backgroundColor: '#FFF4EE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
+  fieldLabel:         { fontSize: 11, fontWeight: '600', color: '#6B6B6B', marginBottom: 8, marginTop: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
+  autoTag:            { fontSize: 10, color: '#B84A00', fontWeight: '700', backgroundColor: '#FFF4EE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   field:              { backgroundColor: '#F8F8F8', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#0A0A0A', marginBottom: 12, borderWidth: 1, borderColor: '#F0F0F0' },
 
   chips:              { marginBottom: 12 },
   chip:               { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: '#F8F8F8', marginRight: 8, borderWidth: 1, borderColor: '#F0F0F0' },
   chipActive:         { backgroundColor: '#FF6B00', borderColor: '#FF6B00' },
-  chipText:           { fontSize: 13, fontWeight: '500', color: '#999' },
+  chipText:           { fontSize: 13, fontWeight: '500', color: '#6B6B6B' },
   chipTextActive:     { color: '#fff' },
 
   submitBtn:          { backgroundColor: '#FF6B00', borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 6 },

@@ -135,7 +135,7 @@ export default function ChatScreen({ navigation }) {
           <TextInput
             style={styles.input}
             placeholder="Posez votre question..."
-            placeholderTextColor="#999"
+            placeholderTextColor="#8A8A8A"
             value={input}
             onChangeText={setInput}
             multiline
@@ -163,13 +163,13 @@ const styles = StyleSheet.create({
   headerCenter:       { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatarDot:          { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center' },
   headerTitle:        { fontSize: 15, fontWeight: '700', color: '#0A0A0A' },
-  headerSub:          { fontSize: 12, color: '#999' },
+  headerSub:          { fontSize: 12, color: '#6B6B6B' },
 
   messages:           { flex: 1 },
   messagesContent:    { padding: 16, paddingBottom: 8 },
 
   suggestions:        { marginBottom: 20 },
-  suggestionsTitle:   { fontSize: 12, color: '#999', fontWeight: '600', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+  suggestionsTitle:   { fontSize: 12, color: '#6B6B6B', fontWeight: '600', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
   suggestionBtn:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F8F8F8', borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: '#F0F0F0' },
   suggestionText:     { fontSize: 13, color: '#444', flex: 1 },
 

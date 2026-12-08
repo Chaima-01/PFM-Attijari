@@ -4,13 +4,12 @@ import {
   ScrollView, TouchableOpacity, Dimensions,
   ActivityIndicator, Modal
 } from 'react-native';
-import { PieChart } from 'react-native-chart-kit';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, CATEGORY_CONFIG } from '../constants/categories';
 import CategoryIcon from '../components/CategoryIcon';
 import { api } from '../services/api';
-
-const screenWidth = Dimensions.get('window').width;
+import ErrorState from '../components/ErrorState';
+import { formatMontant, formatNombre } from '../utils/format';
 
 const MOIS_NOMS = [
   'Janvier','Février','Mars','Avril','Mai','Juin',
@@ -21,6 +20,7 @@ export default function DashboardScreen() {
   const [selectedPeriod, setSelectedPeriod] = useState('Mois');
   const [transactions, setTransactions]     = useState([]);
   const [loading, setLoading]               = useState(true);
+  const [error, setError]                   = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [selectedYear, setSelectedYear]     = useState(2026);
   const [selectedMonth, setSelectedMonth]   = useState(5); // 0-indexé (5 = Juin)
@@ -31,9 +31,10 @@ export default function DashboardScreen() {
   const loadData = async () => {
     try {
       setLoading(true);
+      setError(false);
       const txData = await api.getTransactions();
       setTransactions(Array.isArray(txData) ? txData : []);
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); setError(true); }
     finally { setLoading(false); }
   };
 
@@ -70,14 +71,6 @@ export default function DashboardScreen() {
     return acc;
   }, {});
 
-  const pieData = Object.entries(parCategorie).map(([cat, total]) => ({
-    name: cat,
-    population: parseFloat(total.toFixed(2)),
-    color: CATEGORY_CONFIG[cat]?.color || '#9E9E9E',
-    legendFontColor: '#666',
-    legendFontSize: 11,
-  }));
-
   const sortedCategories = Object.entries(parCategorie).sort((a, b) => b[1] - a[1]);
 
   const periodLabel = selectedPeriod === 'Semaine'
@@ -92,9 +85,11 @@ export default function DashboardScreen() {
     </View>
   );
 
+  if (error) return <ErrorState onRetry={loadData} />;
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
 
         {/* Header */}
         <View style={styles.header}>
@@ -139,55 +134,39 @@ export default function DashboardScreen() {
               <Ionicons name="arrow-up-outline" size={18} color="#FF4757" />
             </View>
             <Text style={styles.kpiLabel}>Dépenses</Text>
-            <Text style={[styles.kpiValue, { color: '#FF4757' }]}>{totalDepenses.toFixed(0)}</Text>
-            <Text style={styles.kpiCurrency}>TND</Text>
+            <Text style={[styles.kpiValue, { color: '#C62828' }]} numberOfLines={1} adjustsFontSizeToFit>{formatNombre(totalDepenses, 0)}</Text>
+            <Text style={styles.kpiCurrency}>DT</Text>
           </View>
           <View style={[styles.kpiCard, { borderTopColor: '#00C48C' }]}>
             <View style={[styles.kpiIconWrap, { backgroundColor: '#E8FBF5' }]}>
               <Ionicons name="arrow-down-outline" size={18} color="#00C48C" />
             </View>
             <Text style={styles.kpiLabel}>Revenus</Text>
-            <Text style={[styles.kpiValue, { color: '#00C48C' }]}>{totalRevenus.toFixed(0)}</Text>
-            <Text style={styles.kpiCurrency}>TND</Text>
+            <Text style={[styles.kpiValue, { color: '#047857' }]} numberOfLines={1} adjustsFontSizeToFit>{formatNombre(totalRevenus, 0)}</Text>
+            <Text style={styles.kpiCurrency}>DT</Text>
           </View>
           <View style={[styles.kpiCard, { borderTopColor: '#FF6B00' }]}>
             <View style={[styles.kpiIconWrap, { backgroundColor: '#FFF4EE' }]}>
               <Ionicons name="wallet-outline" size={18} color="#FF6B00" />
             </View>
             <Text style={styles.kpiLabel}>Épargne</Text>
-            <Text style={[styles.kpiValue, { color: '#FF6B00' }]}>{tauxEpargne}%</Text>
+            <Text style={[styles.kpiValue, { color: '#B84A00' }]}>{tauxEpargne} %</Text>
             <Text style={styles.kpiCurrency}>du revenu</Text>
           </View>
         </View>
 
-        {/* Camembert */}
-        {pieData.length > 0 ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Répartition des dépenses</Text>
-            <PieChart
-              data={pieData}
-              width={screenWidth - 48}
-              height={180}
-              chartConfig={{ color: (opacity = 1) => `rgba(0,0,0,${opacity})` }}
-              accessor="population"
-              backgroundColor="transparent"
-              paddingLeft="10"
-              absolute={false}
-            />
-          </View>
-        ) : (
+        {/* Répartition : barres triées (plus lisibles qu'un camembert) */}
+        {sortedCategories.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Ionicons name="pie-chart-outline" size={40} color="#DDD" />
+            <Ionicons name="bar-chart-outline" size={40} color="#C4C4C4" />
             <Text style={styles.emptyText}>Aucune dépense sur cette période</Text>
           </View>
-        )}
-
-        {/* Détail catégories */}
-        {sortedCategories.length > 0 && (
+        ) : (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Détail par catégorie</Text>
+            <Text style={styles.cardTitle}>Répartition des dépenses</Text>
+            <Text style={styles.cardSub}>Du plus gros poste au plus petit</Text>
             {sortedCategories.map(([cat, total]) => {
-              const pct = totalDepenses > 0 ? ((total / totalDepenses) * 100).toFixed(1) : 0;
+              const pct = totalDepenses > 0 ? Math.round((total / totalDepenses) * 100) : 0;
               const config = CATEGORY_CONFIG[cat] || CATEGORY_CONFIG['Autres'];
               return (
                 <View key={cat} style={styles.catRow}>
@@ -195,7 +174,7 @@ export default function DashboardScreen() {
                   <View style={styles.catInfo}>
                     <View style={styles.catTopRow}>
                       <Text style={styles.catName}>{cat}</Text>
-                      <Text style={styles.catAmount}>{total.toFixed(3)} TND</Text>
+                      <Text style={styles.catAmount}>{formatMontant(total)}</Text>
                     </View>
                     <View style={styles.barBg}>
                       <View style={[styles.barFill, {
@@ -203,7 +182,7 @@ export default function DashboardScreen() {
                         backgroundColor: config.color
                       }]} />
                     </View>
-                    <Text style={styles.catPct}>{pct}%</Text>
+                    <Text style={styles.catPct}>{pct} % des dépenses</Text>
                   </View>
                 </View>
               );
@@ -220,7 +199,7 @@ export default function DashboardScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Choisir une période</Text>
               <TouchableOpacity onPress={() => setShowMonthPicker(false)}>
-                <Ionicons name="close" size={24} color="#999" />
+                <Ionicons name="close" size={24} color="#6B6B6B" />
               </TouchableOpacity>
             </View>
 
@@ -281,38 +260,39 @@ const styles = StyleSheet.create({
   header:             { backgroundColor: '#FFFFFF', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerTitle:        { fontSize: 22, fontWeight: '700', color: '#0A0A0A' },
   datePicker:         { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFF4EE', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
-  datePickerText:     { fontSize: 13, color: '#FF6B00', fontWeight: '600' },
+  datePickerText:     { fontSize: 13, color: '#B84A00', fontWeight: '600' },
 
   periodWrap:         { paddingHorizontal: 16, paddingBottom: 8, backgroundColor: '#FFFFFF' },
   periodRow:          { flexDirection: 'row', backgroundColor: '#F8F8F8', borderRadius: 12, padding: 3 },
   periodBtn:          { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 10 },
   periodBtnActive:    { backgroundColor: '#FF6B00' },
-  periodText:         { fontSize: 13, fontWeight: '600', color: '#999' },
+  periodText:         { fontSize: 13, fontWeight: '600', color: '#6B6B6B' },
   periodTextActive:   { color: '#FFFFFF' },
 
   periodSummary:      { paddingHorizontal: 20, paddingBottom: 8 },
-  periodSummaryText:  { fontSize: 12, color: '#999' },
+  periodSummaryText:  { fontSize: 13, color: '#6B6B6B' },
 
   kpiRow:             { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 12 },
   kpiCard:            { flex: 1, backgroundColor: '#F8F8F8', borderRadius: 16, padding: 12, alignItems: 'center', borderTopWidth: 2, elevation: 0 },
   kpiIconWrap:        { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  kpiLabel:           { fontSize: 10, color: '#999', marginBottom: 4, textAlign: 'center', fontWeight: '500' },
-  kpiValue:           { fontSize: 16, fontWeight: '700' },
-  kpiCurrency:        { fontSize: 10, color: '#999', marginTop: 2 },
+  kpiLabel:           { fontSize: 12, color: '#6B6B6B', marginBottom: 4, textAlign: 'center', fontWeight: '500' },
+  kpiValue:           { fontSize: 18, fontWeight: '700' },
+  kpiCurrency:        { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
 
   card:               { backgroundColor: '#FFFFFF', marginHorizontal: 16, marginBottom: 12, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#F0F0F0' },
-  cardTitle:          { fontSize: 15, fontWeight: '700', color: '#0A0A0A', marginBottom: 14 },
+  cardTitle:          { fontSize: 16, fontWeight: '700', color: '#0A0A0A', marginBottom: 2 },
+  cardSub:            { fontSize: 13, color: '#6B6B6B', marginBottom: 16 },
   emptyCard:          { marginHorizontal: 16, marginBottom: 12, padding: 30, alignItems: 'center', backgroundColor: '#F8F8F8', borderRadius: 16 },
-  emptyText:          { fontSize: 13, color: '#CCC', marginTop: 10 },
+  emptyText:          { fontSize: 13, color: '#6B6B6B', marginTop: 10 },
 
   catRow:             { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
   catInfo:            { flex: 1 },
   catTopRow:          { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  catName:            { fontSize: 13, fontWeight: '600', color: '#0A0A0A' },
-  catAmount:          { fontSize: 13, fontWeight: '700', color: '#0A0A0A' },
-  barBg:              { height: 5, backgroundColor: '#F0F0F0', borderRadius: 3, marginBottom: 3 },
-  barFill:            { height: 5, borderRadius: 3 },
-  catPct:             { fontSize: 11, color: '#999' },
+  catName:            { fontSize: 14, fontWeight: '600', color: '#0A0A0A' },
+  catAmount:          { fontSize: 14, fontWeight: '700', color: '#0A0A0A' },
+  barBg:              { height: 8, overflow: 'hidden', backgroundColor: '#F0F0F0', borderRadius: 3, marginBottom: 3 },
+  barFill:            { height: 8, borderRadius: 4 },
+  catPct:             { fontSize: 12, color: '#6B6B6B' },
 
   // Modal
   modalOverlay:       { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },

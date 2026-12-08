@@ -1,16 +1,19 @@
+import { THEME } from './theme';
+
+// Ancien nom conservé pour les écrans existants ; les valeurs viennent de theme.js.
 export const COLORS = {
-  primary:      '#FF6B00',
-  primaryDark:  '#E55A00',
-  primaryLight: '#FFF0E6',
-  background:   '#F5F5F5',
-  white:        '#FFFFFF',
-  textPrimary:  '#1A1A1A',
-  textSecond:   '#888888',
-  border:       '#EEEEEE',
-  success:      '#2E7D32',
-  successLight: '#E8F5E9',
-  danger:       '#CC0000',
-  dangerLight:  '#FFEBEE',
+  primary:      THEME.primary,
+  primaryDark:  THEME.primaryDark,
+  primaryLight: THEME.primaryLight,
+  background:   THEME.surface,
+  white:        THEME.background,
+  textPrimary:  THEME.textH2,
+  textSecond:   THEME.textMuted,
+  border:       THEME.border,
+  success:      THEME.successText,
+  successLight: THEME.successLight,
+  danger:       THEME.dangerText,
+  dangerLight:  THEME.dangerLight,
 };
 
 export const CATEGORY_CONFIG = {
