@@ -1,18 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Modal, TextInput, Alert
+  ActivityIndicator, Modal, TextInput
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, CATEGORY_CONFIG } from '../constants/categories';
 import { api } from '../services/api';
+import { Alert } from '../utils/alert';
+import { formatMontant, formatDate, formatMois } from '../utils/format';
 
 const MONTH = '2026-06';
 const CATEGORIES = ['Alimentation', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation'];
 const OBJECTIF_ICONES = ['airplane-outline', 'car-outline', 'home-outline', 'shield-outline', 'school-outline', 'heart-outline', 'wallet-outline'];
 
-const formatAmount = (value) => `${Number(value || 0).toFixed(3)} TND`;
+const formatAmount = (value) => formatMontant(value);
 
 export default function BudgetScreen() {
   const [budgets, setBudgets]     = useState([]);
@@ -142,7 +144,7 @@ export default function BudgetScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.headerTitle}>Budget & Épargne</Text>
-            <Text style={styles.headerSub}>Suivi du mois {MONTH}</Text>
+            <Text style={styles.headerSub}>Suivi de {formatMois(MONTH)}</Text>
           </View>
           <TouchableOpacity style={styles.refreshBtn} onPress={loadData}>
             <Ionicons name="refresh-outline" size={18} color={COLORS.primary} />
@@ -234,7 +236,7 @@ export default function BudgetScreen() {
                         <Text style={styles.amountMeta}>/ {formatAmount(item.plafond)}</Text>
                       </View>
                       <TouchableOpacity onPress={() => handleDeleteBudget(item.id)} style={styles.deleteBtn}>
-                        <Ionicons name="trash-outline" size={16} color="#CCC" />
+                        <Ionicons name="trash-outline" size={16} color="#6B6B6B" />
                       </TouchableOpacity>
                     </View>
                     <View style={styles.progressTrack}>
@@ -318,14 +320,14 @@ export default function BudgetScreen() {
                         </View>
                         <View>
                           <Text style={styles.categoryName}>{item.nom}</Text>
-                          <Text style={styles.categorySub}>Échéance : {item.dateEcheance}</Text>
+                          <Text style={styles.categorySub}>Échéance : {formatDate(item.dateEcheance, { annee: true })}</Text>
                         </View>
                       </View>
                       <Text style={[styles.goalProgress, { color: isComplete ? '#2E7D32' : COLORS.primary }]}>
                         {progress.toFixed(0)}%
                       </Text>
                       <TouchableOpacity onPress={() => handleDeleteObjectif(item.id)} style={styles.deleteBtn}>
-                        <Ionicons name="trash-outline" size={16} color="#CCC" />
+                        <Ionicons name="trash-outline" size={16} color="#6B6B6B" />
                       </TouchableOpacity>
                     </View>
 
@@ -381,7 +383,7 @@ export default function BudgetScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Nouveau budget</Text>
               <TouchableOpacity onPress={() => setShowBudgetModal(false)}>
-                <Ionicons name="close-circle" size={26} color="#888" />
+                <Ionicons name="close-circle" size={26} color="#6B6B6B" />
               </TouchableOpacity>
             </View>
 
@@ -400,7 +402,7 @@ export default function BudgetScreen() {
               ))}
             </ScrollView>
 
-            <Text style={styles.modalLabel}>Plafond mensuel (TND)</Text>
+            <Text style={styles.modalLabel}>Plafond mensuel (DT)</Text>
             <TextInput
               style={styles.modalInput}
               placeholder="Ex: 200"
@@ -429,7 +431,7 @@ export default function BudgetScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Nouvel objectif</Text>
               <TouchableOpacity onPress={() => setShowObjectifModal(false)}>
-                <Ionicons name="close-circle" size={26} color="#888" />
+                <Ionicons name="close-circle" size={26} color="#6B6B6B" />
               </TouchableOpacity>
             </View>
 
@@ -441,7 +443,7 @@ export default function BudgetScreen() {
               onChangeText={v => setNewObjectif({ ...newObjectif, nom: v })}
             />
 
-            <Text style={styles.modalLabel}>Montant cible (TND)</Text>
+            <Text style={styles.modalLabel}>Montant cible (DT)</Text>
             <TextInput
               style={styles.modalInput}
               placeholder="Ex: 2000"
@@ -450,7 +452,7 @@ export default function BudgetScreen() {
               onChangeText={v => setNewObjectif({ ...newObjectif, montantCible: v })}
             />
 
-            <Text style={styles.modalLabel}>Montant déjà épargné (TND)</Text>
+            <Text style={styles.modalLabel}>Montant déjà épargné (DT)</Text>
             <TextInput
               style={styles.modalInput}
               placeholder="Ex: 500 (optionnel)"
@@ -503,7 +505,7 @@ export default function BudgetScreen() {
                 <Text style={styles.modalSubTitle}>{selectedObjectif?.nom}</Text>
               </View>
               <TouchableOpacity onPress={() => setShowVersementModal(false)}>
-                <Ionicons name="close-circle" size={26} color="#888" />
+                <Ionicons name="close-circle" size={26} color="#6B6B6B" />
               </TouchableOpacity>
             </View>
 
@@ -522,7 +524,7 @@ export default function BudgetScreen() {
               </View>
             )}
 
-            <Text style={styles.modalLabel}>Montant à verser (TND)</Text>
+            <Text style={styles.modalLabel}>Montant à verser (DT)</Text>
             <TextInput
               style={styles.modalInput}
               placeholder="Ex: 100.000"
@@ -552,17 +554,17 @@ const styles = StyleSheet.create({
   container:          { flex: 1, backgroundColor: '#FFFFFF' },
   content:            { paddingBottom: 24 },
   loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  loadingText:        { marginTop: 12, color: '#999', fontSize: 14 },
+  loadingText:        { marginTop: 12, color: '#6B6B6B', fontSize: 14 },
 
   header:             { backgroundColor: '#FFFFFF', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerTitle:        { fontSize: 22, fontWeight: '700', color: '#0A0A0A' },
-  headerSub:          { fontSize: 13, color: '#999', marginTop: 2 },
+  headerSub:          { fontSize: 13, color: '#6B6B6B', marginTop: 2 },
   refreshBtn:         { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFF4EE', alignItems: 'center', justifyContent: 'center' },
 
   tabsRow:            { flexDirection: 'row', marginHorizontal: 16, marginTop: 8, borderRadius: 14, backgroundColor: '#F8F8F8', padding: 4, gap: 4 },
   tab:                { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10 },
   tabActive:          { backgroundColor: '#FF6B00' },
-  tabText:            { fontSize: 13, fontWeight: '600', color: '#999' },
+  tabText:            { fontSize: 13, fontWeight: '600', color: '#6B6B6B' },
   tabTextActive:      { color: '#fff' },
 
   heroCard:           { backgroundColor: '#0A0A0A', marginHorizontal: 16, marginTop: 14, borderRadius: 20, padding: 20, elevation: 0 },
@@ -581,22 +583,22 @@ const styles = StyleSheet.create({
   section:            { paddingHorizontal: 16, marginTop: 16 },
   sectionHeader:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 },
   sectionTitle:       { fontSize: 16, fontWeight: '700', color: '#0A0A0A' },
-  sectionHint:        { fontSize: 12, color: '#999', fontWeight: '500' },
+  sectionHint:        { fontSize: 12, color: '#6B6B6B', fontWeight: '500' },
 
   budgetCard:         { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#F0F0F0', elevation: 0 },
   budgetTopRow:       { flexDirection: 'row', alignItems: 'center', marginBottom: 12, gap: 10 },
   categoryWrap:       { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   categoryIconBg:     { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   categoryName:       { fontSize: 14, fontWeight: '600', color: '#0A0A0A' },
-  categorySub:        { fontSize: 11, color: '#999', marginTop: 2 },
+  categorySub:        { fontSize: 11, color: '#6B6B6B', marginTop: 2 },
   amountCol:          { alignItems: 'flex-end' },
   amountValue:        { fontSize: 14, fontWeight: '700' },
-  amountMeta:         { fontSize: 11, color: '#999', marginTop: 2 },
+  amountMeta:         { fontSize: 11, color: '#6B6B6B', marginTop: 2 },
   deleteBtn:          { padding: 6 },
   progressTrack:      { height: 6, backgroundColor: '#F0F0F0', borderRadius: 999, overflow: 'hidden', marginBottom: 4 },
   progressFill:       { height: '100%', borderRadius: 999 },
   budgetBottomRow:    { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  bottomText:         { fontSize: 11, fontWeight: '500', color: '#999' },
+  bottomText:         { fontSize: 11, fontWeight: '500', color: '#6B6B6B' },
   safeText:           { color: '#00C48C' },
   overrunText:        { color: '#FF4757' },
 
@@ -605,7 +607,7 @@ const styles = StyleSheet.create({
   goalProgress:       { fontSize: 15, fontWeight: '700' },
   goalBottomRow:      { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   goalAmount:         { fontSize: 12, fontWeight: '600', color: '#0A0A0A' },
-  goalRemaining:      { fontSize: 12, color: '#999' },
+  goalRemaining:      { fontSize: 12, color: '#6B6B6B' },
   completedRow:       { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, justifyContent: 'center' },
   completedText:      { fontSize: 13, color: '#00C48C', fontWeight: '700' },
   versementBtn:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#FF6B00', borderRadius: 10, paddingVertical: 10, marginTop: 10 },
@@ -618,21 +620,21 @@ const styles = StyleSheet.create({
   modalCard:          { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 44 },
   modalHeader:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 18 },
   modalTitle:         { fontSize: 18, fontWeight: '700', color: '#0A0A0A' },
-  modalSubTitle:      { fontSize: 13, color: '#999', marginTop: 3 },
-  modalLabel:         { fontSize: 11, fontWeight: '600', color: '#999', marginBottom: 8, marginTop: 14, textTransform: 'uppercase', letterSpacing: 0.5 },
+  modalSubTitle:      { fontSize: 13, color: '#6B6B6B', marginTop: 3 },
+  modalLabel:         { fontSize: 11, fontWeight: '600', color: '#6B6B6B', marginBottom: 8, marginTop: 14, textTransform: 'uppercase', letterSpacing: 0.5 },
   modalInput:         { backgroundColor: '#F8F8F8', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: '#0A0A0A', borderWidth: 1, borderColor: '#F0F0F0' },
   catChip:            { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: '#F8F8F8', marginRight: 8, borderWidth: 1, borderColor: '#F0F0F0' },
   catChipActive:      { backgroundColor: '#FF6B00', borderColor: '#FF6B00' },
-  catChipText:        { fontSize: 13, fontWeight: '500', color: '#999' },
+  catChipText:        { fontSize: 13, fontWeight: '500', color: '#6B6B6B' },
   catChipTextActive:  { color: '#fff' },
   iconChip:           { width: 44, height: 44, borderRadius: 22, backgroundColor: '#F8F8F8', alignItems: 'center', justifyContent: 'center', marginRight: 8, borderWidth: 1, borderColor: '#F0F0F0' },
   iconChipActive:     { backgroundColor: '#FF6B00', borderColor: '#FF6B00' },
   versementInfo:      { backgroundColor: '#FFF4EE', borderRadius: 12, padding: 14, marginBottom: 4 },
-  versementInfoLabel: { fontSize: 11, color: '#999', marginBottom: 4 },
+  versementInfoLabel: { fontSize: 11, color: '#6B6B6B', marginBottom: 4 },
   versementInfoValue: { fontSize: 14, fontWeight: '700', color: '#0A0A0A', marginBottom: 8 },
   modalBtns:          { flexDirection: 'row', gap: 10, marginTop: 22 },
   modalCancelBtn:     { flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: '#F8F8F8', alignItems: 'center' },
-  modalCancelText:    { fontSize: 15, fontWeight: '600', color: '#999' },
+  modalCancelText:    { fontSize: 15, fontWeight: '600', color: '#6B6B6B' },
   modalConfirmBtn:    { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, borderRadius: 14, backgroundColor: '#FF6B00' },
   modalConfirmText:   { fontSize: 15, fontWeight: '700', color: '#fff' },
 });

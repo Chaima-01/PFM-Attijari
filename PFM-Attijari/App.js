@@ -11,9 +11,34 @@ import BudgetScreen       from './src/screens/BudgetScreen';
 import AIScreen           from './src/screens/AIScreen';
 import ChatScreen         from './src/screens/ChatScreen';
 import GamificationScreen from './src/screens/GamificationScreen';
+import ProfileScreen      from './src/screens/ProfileScreen';
+import { THEME }          from './src/constants/theme';
 
 const Tab   = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
+
+// Les URL du site web ouvrent directement le bon écran (ex. /budget, /profil).
+const linking = {
+  prefixes: [],
+  config: {
+    screens: {
+      Main: {
+        screens: {
+          Accueil: '',
+          Dashboard: 'analyses',
+          Transactions: 'transactions',
+          Budget: 'budget',
+          IA: 'ia',
+        },
+      },
+      Chat: 'assistant',
+      Gamification: 'defis',
+      Profil: 'profil',
+    },
+  },
+};
+
+const TAB_LABELS = { Dashboard: 'Analyses', Transactions: 'Opérations' };
 
 const TAB_ICONS = {
   Accueil:      { active: 'home',              inactive: 'home-outline' },
@@ -29,21 +54,24 @@ function TabNavigator() {
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, size, color }) => {
           const icons = TAB_ICONS[route.name];
-          return <Ionicons name={focused ? icons.active : icons.inactive} size={size} color={color} />;
+          return <Ionicons name={focused ? icons.active : icons.inactive} size={22} color={color} />;
         },
-        tabBarActiveTintColor:   '#FF6B00',
-        tabBarInactiveTintColor: '#999',
+        tabBarLabel:             TAB_LABELS[route.name] || route.name,
+        tabBarActiveTintColor:   THEME.primaryText,
+        tabBarInactiveTintColor: THEME.textMuted,
         headerShown:             false,
         tabBarStyle: {
-          height:          64,
-          paddingBottom:   10,
+          minHeight:       64,
           paddingTop:      6,
-          backgroundColor: '#FFFFFF',
-          borderTopColor:  '#F0F0F0',
+          paddingBottom:   8,
+          backgroundColor: THEME.background,
+          borderTopColor:  THEME.border,
           borderTopWidth:  1,
           elevation:       0,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarItemStyle:  { paddingHorizontal: 0, paddingVertical: 2 },
+        tabBarIconStyle:  { height: 24 },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600', lineHeight: 16, flexShrink: 0 },
       })}
     >
       <Tab.Screen name="Accueil"      component={HomeScreen} />
@@ -57,12 +85,13 @@ function TabNavigator() {
 
 export default function App() {
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={linking} documentTitle={{ formatter: () => 'PFM Attijari' }}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Main"          component={TabNavigator} />
         <Stack.Screen name="Transactions"  component={TransactionsScreen} />
         <Stack.Screen name="Chat"          component={ChatScreen} />
         <Stack.Screen name="Gamification"  component={GamificationScreen} />
+        <Stack.Screen name="Profil"        component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

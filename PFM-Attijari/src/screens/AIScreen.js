@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../services/api';
+import { formatMontant, formatDate } from '../utils/format';
 
 export default function AIScreen({ navigation }) {
   const [score, setScore]             = useState(null);
@@ -123,16 +124,16 @@ export default function AIScreen({ navigation }) {
               <View style={styles.soldeRow}>
                 <View style={styles.soldeItem}>
                   <Text style={styles.soldeLabel}>Solde actuel</Text>
-                  <Text style={styles.soldeValue}>{solde.solde_actuel?.toFixed(3)}</Text>
-                  <Text style={styles.soldeCurrency}>TND</Text>
+                  <Text style={styles.soldeValue}>{formatMontant(solde.solde_actuel, { devise: false })}</Text>
+                  <Text style={styles.soldeCurrency}>DT</Text>
                 </View>
-                <Ionicons name="arrow-forward" size={20} color="#999" />
+                <Ionicons name="arrow-forward" size={20} color="#6B6B6B" />
                 <View style={styles.soldeItem}>
                   <Text style={styles.soldeLabel}>Dans 30 jours</Text>
                   <Text style={[styles.soldeValue, {
-                    color: solde.solde_prevu_30j > solde.solde_actuel ? '#00C48C' : '#FF4757'
-                  }]}>{solde.solde_prevu_30j?.toFixed(3)}</Text>
-                  <Text style={styles.soldeCurrency}>TND</Text>
+                    color: solde.solde_prevu_30j > solde.solde_actuel ? '#047857' : '#C62828'
+                  }]}>{formatMontant(solde.solde_prevu_30j, { devise: false })}</Text>
+                  <Text style={styles.soldeCurrency}>DT</Text>
                 </View>
               </View>
 
@@ -145,20 +146,20 @@ export default function AIScreen({ navigation }) {
                   color={solde.tendance_generale === 'positive' ? '#00C48C' : '#FF4757'}
                 />
                 <Text style={[styles.tendanceText, {
-                  color: solde.tendance_generale === 'positive' ? '#00C48C' : '#FF4757'
+                  color: solde.tendance_generale === 'positive' ? '#047857' : '#C62828'
                 }]}>
                   Tendance {solde.tendance_generale === 'positive' ? 'positive' : 'négative'} — {' '}
-                  Variation prévue : {solde.variation_prevue?.toFixed(3)} TND
+                  Variation prévue : {formatMontant(solde.variation_prevue, { signe: true })}
                 </Text>
               </View>
 
               {/* Points de prévision */}
               {solde.predictions?.map((p, i) => (
                 <View key={i} style={styles.predRow}>
-                  <Text style={styles.predDate}>Dans {p.jour} jours ({p.date})</Text>
+                  <Text style={styles.predDate}>Dans {p.jour} jours ({formatDate(p.date)})</Text>
                   <Text style={[styles.predValue, {
-                    color: p.solde_prevu > solde.solde_actuel ? '#00C48C' : '#FF4757'
-                  }]}>{p.solde_prevu?.toFixed(3)} TND</Text>
+                    color: p.solde_prevu > solde.solde_actuel ? '#047857' : '#C62828'
+                  }]}>{formatMontant(p.solde_prevu)}</Text>
                 </View>
               ))}
             </View>
@@ -225,7 +226,7 @@ export default function AIScreen({ navigation }) {
 const styles = StyleSheet.create({
   container:          { flex: 1, backgroundColor: '#FFFFFF' },
   loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  loadingText:        { marginTop: 12, color: '#999', fontSize: 14 },
+  loadingText:        { marginTop: 12, color: '#6B6B6B', fontSize: 14 },
 
   header:             { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerTitle:        { fontSize: 22, fontWeight: '700', color: '#0A0A0A' },
@@ -259,13 +260,13 @@ const styles = StyleSheet.create({
   soldeCard:          { backgroundColor: '#F8F8F8', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#F0F0F0' },
   soldeRow:           { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginBottom: 14 },
   soldeItem:          { alignItems: 'center' },
-  soldeLabel:         { fontSize: 11, color: '#999', marginBottom: 6 },
+  soldeLabel:         { fontSize: 11, color: '#6B6B6B', marginBottom: 6 },
   soldeValue:         { fontSize: 20, fontWeight: '700', color: '#0A0A0A' },
-  soldeCurrency:      { fontSize: 11, color: '#999', marginTop: 2 },
+  soldeCurrency:      { fontSize: 11, color: '#6B6B6B', marginTop: 2 },
   tendanceBadge:      { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, padding: 10, marginBottom: 12 },
   tendanceText:       { fontSize: 12, fontWeight: '600', flex: 1 },
   predRow:            { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#F0F0F0' },
-  predDate:           { fontSize: 12, color: '#999' },
+  predDate:           { fontSize: 12, color: '#6B6B6B' },
   predValue:          { fontSize: 13, fontWeight: '700' },
 
   // Recommandations
@@ -284,5 +285,5 @@ const styles = StyleSheet.create({
   chatBtnLeft:        { flexDirection: 'row', alignItems: 'center', gap: 14 },
   chatBtnIcon:        { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center' },
   chatBtnTitle:       { fontSize: 15, fontWeight: '700', color: '#0A0A0A', marginBottom: 2 },
-  chatBtnSub:         { fontSize: 12, color: '#999' },
+  chatBtnSub:         { fontSize: 12, color: '#6B6B6B' },
 });

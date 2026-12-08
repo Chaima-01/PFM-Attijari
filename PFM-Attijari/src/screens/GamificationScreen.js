@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView,
-  ScrollView, TouchableOpacity, ActivityIndicator, Alert
+  ScrollView, TouchableOpacity, ActivityIndicator
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../constants/categories';
 import { api } from '../services/api';
+import { Alert } from '../utils/alert';
+import { formatDate } from '../utils/format';
+import { nomComplet } from '../constants/profile';
 
 const NIVEAU_CONFIG = {
   BRONZE:  { color: '#CD7F32', bg: '#FFF3E0', next: 'ARGENT',  pointsNext: 200  },
@@ -89,14 +92,14 @@ export default function GamificationScreen() {
                 <Ionicons name="shield-outline" size={18} color={nConfig.color} />
                 <Text style={[styles.niveauText, { color: nConfig.color }]}>{profil.niveau}</Text>
               </View>
-              <Text style={styles.profilName}>Foulen Ben Foulen</Text>
+              <Text style={styles.profilName}>{nomComplet}</Text>
               <Text style={styles.profilPoints}>{profil.pointsTotal || 0} points</Text>
             </View>
             <View style={styles.profilRight}>
               <View style={styles.streakBox}>
                 <Ionicons name="flame" size={28} color="#FF6B00" />
                 <Text style={styles.streakValue}>{profil.streak || 0}</Text>
-                <Text style={styles.streakLabel}>jours streak</Text>
+                <Text style={styles.streakLabel}>jours de suite</Text>
               </View>
             </View>
           </View>
@@ -201,7 +204,7 @@ export default function GamificationScreen() {
                   <View style={styles.defiBottom}>
                     <Text style={styles.defiPct}>{pct.toFixed(0)}% accompli</Text>
                     <Text style={styles.defiEcheance}>
-                      <Ionicons name="calendar-outline" size={11} /> {defi.dateEcheance}
+                      <Ionicons name="calendar-outline" size={11} /> {formatDate(defi.dateEcheance, { annee: true })}
                     </Text>
                   </View>
 
@@ -244,19 +247,19 @@ export default function GamificationScreen() {
                     }]}>
                       {badge.obtenu
                         ? <Ionicons name={badge.icone || 'ribbon-outline'} size={28} color={nConf.color} />
-                        : <Ionicons name="lock-closed-outline" size={24} color="#CCC" />
+                        : <Ionicons name="lock-closed-outline" size={24} color="#6B6B6B" />
                       }
                     </View>
                     <Text style={[styles.badgeNom, !badge.obtenu && styles.badgeNomLocked]}>
                       {badge.nom}
                     </Text>
                     <View style={[styles.niveauChip, { backgroundColor: badge.obtenu ? nConf.bg : '#F5F5F5' }]}>
-                      <Text style={[styles.niveauChipText, { color: badge.obtenu ? nConf.color : '#CCC' }]}>
+                      <Text style={[styles.niveauChipText, { color: badge.obtenu ? nConf.color : '#8A8A8A' }]}>
                         {badge.niveau}
                       </Text>
                     </View>
                     {badge.obtenu
-                      ? <Text style={styles.badgeDate}>✅ {badge.dateObtention}</Text>
+                      ? <Text style={styles.badgeDate}>✅ {formatDate(badge.dateObtention, { annee: true })}</Text>
                       : <Text style={styles.badgeReqis}>{badge.pointsRequis} pts requis</Text>
                     }
                   </View>
@@ -276,7 +279,7 @@ const styles = StyleSheet.create({
   scrollView:         { backgroundColor: '#FFFFFF' },
   scrollContent:      { paddingBottom: 24, paddingTop: 10 },
   loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  loadingText:        { marginTop: 12, color: '#999', fontSize: 14 },
+  loadingText:        { marginTop: 12, color: '#6B6B6B', fontSize: 14 },
 
   header:             { backgroundColor: '#FFFFFF', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerTitle:        { fontSize: 22, fontWeight: '700', color: '#0A0A0A' },
@@ -309,7 +312,7 @@ const styles = StyleSheet.create({
   tabsRow:            { flexDirection: 'row', backgroundColor: '#F8F8F8', marginHorizontal: 16, marginTop: 14, borderRadius: 14, padding: 4 },
   tab:                { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 10 },
   tabActive:          { backgroundColor: '#FF6B00' },
-  tabText:            { fontSize: 13, fontWeight: '600', color: '#999' },
+  tabText:            { fontSize: 13, fontWeight: '600', color: '#6B6B6B' },
   tabTextActive:      { color: '#fff' },
 
   section:            { paddingHorizontal: 16, paddingTop: 16 },
@@ -319,14 +322,14 @@ const styles = StyleSheet.create({
   defiIconWrap:       { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   defiInfo:           { flex: 1 },
   defiTitre:          { fontSize: 14, fontWeight: '600', color: '#0A0A0A', marginBottom: 3 },
-  defiDesc:           { fontSize: 12, color: '#999', lineHeight: 18 },
+  defiDesc:           { fontSize: 12, color: '#6B6B6B', lineHeight: 18 },
   defiRight:          { alignItems: 'flex-end' },
   statutBadge:        { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
   statutText:         { fontSize: 10, fontWeight: '700' },
   defiPoints:         { fontSize: 12, fontWeight: '700', color: '#FF6B00', marginTop: 8 },
   defiBottom:         { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  defiPct:            { fontSize: 11, color: '#999' },
-  defiEcheance:       { fontSize: 11, color: '#999' },
+  defiPct:            { fontSize: 11, color: '#6B6B6B' },
+  defiEcheance:       { fontSize: 11, color: '#6B6B6B' },
   validerBtn:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FF6B00', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, marginTop: 10 },
   validerBtnText:     { fontSize: 13, fontWeight: '700', color: '#fff' },
   completedRow:       { flexDirection: 'row', alignItems: 'center', marginTop: 10, justifyContent: 'center' },
@@ -337,11 +340,11 @@ const styles = StyleSheet.create({
   badgeCardLocked:    { opacity: 0.5 },
   badgeIconWrap:      { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, marginBottom: 10 },
   badgeNom:           { fontSize: 13, fontWeight: '600', color: '#0A0A0A', textAlign: 'center', marginBottom: 5 },
-  badgeNomLocked:     { color: '#CCC' },
+  badgeNomLocked:     { color: '#6B6B6B' },
   niveauChip:         { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, marginBottom: 5 },
   niveauChipText:     { fontSize: 11, fontWeight: '700' },
   badgeDate:          { fontSize: 10, color: '#00C48C', fontWeight: '600' },
-  badgeReqis:         { fontSize: 10, color: '#CCC' },
+  badgeReqis:         { fontSize: 10, color: '#6B6B6B' },
 
   progressTrack:      { height: 6, backgroundColor: '#F0F0F0', borderRadius: 3, overflow: 'hidden', marginBottom: 4 },
   progressFill:       { height: '100%', borderRadius: 3 },
