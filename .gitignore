@@ -1,0 +1,13 @@
+venv/
+node_modules/
+__pycache__/
+.env
+target/
+.expo/
+*.log
+
+# Frontend
+.idea/
+.claude/settings.local.json
+PFM-Attijari-git-backup/
+.venv/

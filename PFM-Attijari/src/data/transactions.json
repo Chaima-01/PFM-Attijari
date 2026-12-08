@@ -1,0 +1,12 @@
+[
+  { "id": "1", "merchant": "Monoprix Lac", "category": "Alimentation", "amount": -45.500, "date": "2026-06-12" },
+  { "id": "2", "merchant": "STEG", "category": "Factures", "amount": -78.200, "date": "2026-06-11" },
+  { "id": "3", "merchant": "Topnet", "category": "Abonnements", "amount": -50.000, "date": "2026-06-10" },
+  { "id": "4", "merchant": "Bolt", "category": "Transport", "amount": -12.000, "date": "2026-06-09" },
+  { "id": "5", "merchant": "Géant Mall", "category": "Alimentation", "amount": -62.300, "date": "2026-06-08" },
+  { "id": "6", "merchant": "Pharmacie Centrale", "category": "Santé", "amount": -18.750, "date": "2026-06-07" },
+  { "id": "7", "merchant": "Ooredoo", "category": "Abonnements", "amount": -35.000, "date": "2026-06-06" },
+  { "id": "8", "merchant": "Salaire", "category": "Revenu", "amount": 2500.000, "date": "2026-06-05" },
+  { "id": "9", "merchant": "SONEDE", "category": "Factures", "amount": -32.100, "date": "2026-06-04" },
+  { "id": "10", "merchant": "Bolt", "category": "Transport", "amount": -8.500, "date": "2026-06-03" }
+]

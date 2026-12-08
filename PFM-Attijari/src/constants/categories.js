@@ -1,0 +1,27 @@
+export const COLORS = {
+  primary:      '#FF6B00',
+  primaryDark:  '#E55A00',
+  primaryLight: '#FFF0E6',
+  background:   '#F5F5F5',
+  white:        '#FFFFFF',
+  textPrimary:  '#1A1A1A',
+  textSecond:   '#888888',
+  border:       '#EEEEEE',
+  success:      '#2E7D32',
+  successLight: '#E8F5E9',
+  danger:       '#CC0000',
+  dangerLight:  '#FFEBEE',
+};
+
+export const CATEGORY_CONFIG = {
+  Alimentation: { color: '#E53935', bg: '#FFEBEE', icon: 'cart',          lib: 'Ionicons' },
+  Transport:    { color: '#1E88E5', bg: '#E3F2FD', icon: 'car',           lib: 'Ionicons' },
+  Factures:     { color: '#F57C00', bg: '#FFF3E0', icon: 'flash',         lib: 'Ionicons' },
+  Abonnements:  { color: '#8E24AA', bg: '#F3E5F5', icon: 'wifi',          lib: 'Ionicons' },
+  Santé:        { color: '#00897B', bg: '#E0F2F1', icon: 'medkit',        lib: 'Ionicons' },
+  Loisirs:      { color: '#00ACC1', bg: '#E0F7FA', icon: 'game-controller',lib: 'Ionicons' },
+  Éducation:    { color: '#3949AB', bg: '#E8EAF6', icon: 'book',          lib: 'Ionicons' },
+  Épargne:      { color: '#43A047', bg: '#E8F5E9', icon: 'wallet',        lib: 'Ionicons' },
+  Revenu:       { color: '#2E7D32', bg: '#F1F8E9', icon: 'arrow-down-circle', lib: 'Ionicons' },
+  Autres:       { color: '#757575', bg: '#F5F5F5', icon: 'ellipse',       lib: 'Ionicons' },
+};
