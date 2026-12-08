@@ -1,0 +1,9 @@
+# Fichiers inutiles pour Vercel (frontend + API Python) : non envoyés au déploiement
+pfm-backend/
+data-analysis/
+docker-compose.yml
+**/node_modules/
+**/__pycache__/
+**/.env
+.claude/
+.vscode/

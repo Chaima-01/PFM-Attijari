@@ -1,16 +1,17 @@
 name: pfm-attijari
 
 services:
-  mysql:
-    image: mysql:8.4
+  postgres:
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: pfm_attijari
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
+      POSTGRES_DB: pfm_attijari
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Définir DB_PASSWORD dans .env}
     volumes:
-      - mysql-data:/var/lib/mysql
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pfm_attijari"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -31,13 +32,13 @@ services:
     build: ./pfm-backend
     restart: unless-stopped
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       ai:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/pfm_attijari?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-      DB_USERNAME: root
+      DB_URL: jdbc:postgresql://postgres:5432/pfm_attijari
+      DB_USERNAME: postgres
       DB_PASSWORD: ${DB_PASSWORD}
       AI_SERVICE_URL: http://ai:9000
       SPRING_JPA_SHOW_SQL: "false"
@@ -53,4 +54,4 @@ services:
       - "${FRONTEND_PORT:-3000}:80"
 
 volumes:
-  mysql-data:
+  postgres-data:

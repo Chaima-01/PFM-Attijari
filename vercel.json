@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd PFM-Attijari && npm ci",
+  "buildCommand": "cd PFM-Attijari && EXPO_PUBLIC_API_BASE_URL=/ npx expo export --platform web --output-dir dist",
+  "outputDirectory": "PFM-Attijari/dist",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{PFM-Attijari/**,pfm-backend/**,data-analysis/**,supabase/**,.claude/**,.vscode/**,**/__pycache__/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

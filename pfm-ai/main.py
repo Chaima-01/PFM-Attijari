@@ -7,7 +7,7 @@ from routes.solde_route         import router as solde_router
 from routes.score_route         import router as score_router
 from routes.recommandations_route import router as reco_router
 from routes.chat_route          import router as chat_router
-from models.categorisation      import train_model
+from models.categorisation      import train_model, MODEL_PATH
 import os
 
 app = FastAPI(
@@ -32,7 +32,7 @@ app.include_router(chat_router,     tags=["Chat IA"])
 @app.on_event("startup")
 async def startup():
     # Entraîne le modèle au démarrage si pas encore fait
-    if not os.path.exists("models/category_model.pkl"):
+    if not os.path.exists(MODEL_PATH):
         print("Premier démarrage — entraînement du modèle...")
         train_model()
     print("✅ PFM AI démarré !")

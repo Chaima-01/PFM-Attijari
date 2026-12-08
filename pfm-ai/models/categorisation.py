@@ -11,7 +11,8 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from data.dataset import generate_dataset
 
-MODEL_PATH = "models/category_model.pkl"
+# Chemin relatif à ce fichier : fonctionne quel que soit le dossier de lancement (Docker, Vercel)
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "category_model.pkl")
 
 def preprocess(text: str) -> str:
     return text.lower().strip()
