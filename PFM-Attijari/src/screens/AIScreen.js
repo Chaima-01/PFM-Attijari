@@ -1,0 +1,288 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View, Text, StyleSheet, SafeAreaView,
+  ScrollView, TouchableOpacity, ActivityIndicator
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { api } from '../services/api';
+
+export default function AIScreen({ navigation }) {
+  const [score, setScore]             = useState(null);
+  const [solde, setSolde]             = useState(null);
+  const [recommandations, setReco]    = useState(null);
+  const [loading, setLoading]         = useState(true);
+
+  useEffect(() => { loadData(); }, []);
+
+  const loadData = async () => {
+  try {
+    setLoading(true);
+
+    // Charge chaque requête séparément pour éviter qu'une erreur bloque tout
+    let scoreData = null, soldeData = null, recoData = null;
+
+    try {
+      scoreData = await api.getScore();
+    } catch (e) { console.error('Score erreur:', e); }
+
+    try {
+      soldeData = await api.getSolde(30);
+    } catch (e) { console.error('Solde erreur:', e); }
+
+    try {
+      recoData = await api.getRecommandations();
+    } catch (e) { console.error('Reco erreur:', e); }
+
+    setScore(scoreData);
+    setSolde(soldeData);
+    setReco(recoData);
+
+  } catch (err) {
+    console.error('Erreur AI:', err);
+  } finally {
+    setLoading(false);  // ← toujours arrêter le loading
+  }
+};
+
+  if (loading) return (
+    <View style={styles.loadingContainer}>
+      <ActivityIndicator size="large" color="#FF6B00" />
+      <Text style={styles.loadingText}>Analyse en cours...</Text>
+    </View>
+  );
+
+  const scoreColor = score?.couleur || '#FF6B00';
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Intelligence Financière</Text>
+          <TouchableOpacity style={styles.refreshBtn} onPress={loadData}>
+            <Ionicons name="refresh-outline" size={18} color="#FF6B00" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Score financier */}
+        {score && (
+          <View style={styles.scoreCard}>
+            <View style={styles.scoreTop}>
+              <View>
+                <Text style={styles.scoreLabel}>SCORE FINANCIER</Text>
+                <Text style={styles.scoreNiveau}>{score.niveau}</Text>
+              </View>
+              <View style={[styles.scoreCircle, { borderColor: scoreColor }]}>
+                <Text style={[styles.scoreValue, { color: scoreColor }]}>{score.score}</Text>
+                <Text style={styles.scoreMax}>/100</Text>
+              </View>
+            </View>
+
+            {/* Barre score */}
+            <View style={styles.scoreTrack}>
+              <View style={[styles.scoreFill, {
+                width: `${score.score}%`,
+                backgroundColor: scoreColor
+              }]} />
+            </View>
+
+            {/* Détails score */}
+            {score.details?.map((d, i) => (
+              <View key={i} style={styles.scoreDetail}>
+                <Text style={styles.scoreDetailLabel}>{d.critere}</Text>
+                <View style={styles.scoreDetailRight}>
+                  <Text style={styles.scoreDetailPts}>{d.points}/{d.max}</Text>
+                  <View style={styles.scoreDetailTrack}>
+                    <View style={[styles.scoreDetailFill, {
+                      width: `${(d.points / d.max) * 100}%`,
+                      backgroundColor: scoreColor
+                    }]} />
+                  </View>
+                </View>
+              </View>
+            ))}
+
+            {/* Conseils */}
+            {score.conseils?.length > 0 && (
+              <View style={styles.conseilsBox}>
+                <Text style={styles.conseilsTitle}>💡 Conseils pour améliorer votre score</Text>
+                {score.conseils.map((c, i) => (
+                  <Text key={i} style={styles.conseilText}>• {c}</Text>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Prévision de solde */}
+        {solde && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Prévision de solde</Text>
+            <View style={styles.soldeCard}>
+              <View style={styles.soldeRow}>
+                <View style={styles.soldeItem}>
+                  <Text style={styles.soldeLabel}>Solde actuel</Text>
+                  <Text style={styles.soldeValue}>{solde.solde_actuel?.toFixed(3)}</Text>
+                  <Text style={styles.soldeCurrency}>TND</Text>
+                </View>
+                <Ionicons name="arrow-forward" size={20} color="#999" />
+                <View style={styles.soldeItem}>
+                  <Text style={styles.soldeLabel}>Dans 30 jours</Text>
+                  <Text style={[styles.soldeValue, {
+                    color: solde.solde_prevu_30j > solde.solde_actuel ? '#00C48C' : '#FF4757'
+                  }]}>{solde.solde_prevu_30j?.toFixed(3)}</Text>
+                  <Text style={styles.soldeCurrency}>TND</Text>
+                </View>
+              </View>
+
+              <View style={[styles.tendanceBadge, {
+                backgroundColor: solde.tendance_generale === 'positive' ? '#E8FBF5' : '#FFEBEE'
+              }]}>
+                <Ionicons
+                  name={solde.tendance_generale === 'positive' ? 'trending-up' : 'trending-down'}
+                  size={16}
+                  color={solde.tendance_generale === 'positive' ? '#00C48C' : '#FF4757'}
+                />
+                <Text style={[styles.tendanceText, {
+                  color: solde.tendance_generale === 'positive' ? '#00C48C' : '#FF4757'
+                }]}>
+                  Tendance {solde.tendance_generale === 'positive' ? 'positive' : 'négative'} — {' '}
+                  Variation prévue : {solde.variation_prevue?.toFixed(3)} TND
+                </Text>
+              </View>
+
+              {/* Points de prévision */}
+              {solde.predictions?.map((p, i) => (
+                <View key={i} style={styles.predRow}>
+                  <Text style={styles.predDate}>Dans {p.jour} jours ({p.date})</Text>
+                  <Text style={[styles.predValue, {
+                    color: p.solde_prevu > solde.solde_actuel ? '#00C48C' : '#FF4757'
+                  }]}>{p.solde_prevu?.toFixed(3)} TND</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Recommandations IA */}
+        {recommandations?.recommandations && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recommandations IA</Text>
+            {recommandations.recommandations.map((r, i) => (
+              <View key={i} style={styles.recoCard}>
+                <View style={styles.recoLeft}>
+                  <View style={[styles.recoIconWrap, {
+                    backgroundColor: r.impact === 'élevé' ? '#FFEBEE' : r.impact === 'moyen' ? '#FFF4EE' : '#E8FBF5'
+                  }]}>
+                    <Ionicons
+                      name={r.icone || 'bulb-outline'}
+                      size={20}
+                      color={r.impact === 'élevé' ? '#FF4757' : r.impact === 'moyen' ? '#FF6B00' : '#00C48C'}
+                    />
+                  </View>
+                </View>
+                <View style={styles.recoContent}>
+                  <View style={styles.recoHeader}>
+                    <Text style={styles.recoTitre}>{r.titre}</Text>
+                    <View style={[styles.impactBadge, {
+                      backgroundColor: r.impact === 'élevé' ? '#FFEBEE' : r.impact === 'moyen' ? '#FFF4EE' : '#E8FBF5'
+                    }]}>
+                      <Text style={[styles.impactText, {
+                        color: r.impact === 'élevé' ? '#FF4757' : r.impact === 'moyen' ? '#FF6B00' : '#00C48C'
+                      }]}>{r.impact}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.recoDesc}>{r.description}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Bouton Chat IA */}
+        <TouchableOpacity
+          style={styles.chatBtn}
+          onPress={() => navigation.navigate('Chat')}
+        >
+          <View style={styles.chatBtnLeft}>
+            <View style={styles.chatBtnIcon}>
+              <Ionicons name="chatbubble-ellipses" size={22} color="#fff" />
+            </View>
+            <View>
+              <Text style={styles.chatBtnTitle}>Assistant Financier IA</Text>
+              <Text style={styles.chatBtnSub}>Posez vos questions financières</Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#FF6B00" />
+        </TouchableOpacity>
+
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container:          { flex: 1, backgroundColor: '#FFFFFF' },
+  loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  loadingText:        { marginTop: 12, color: '#999', fontSize: 14 },
+
+  header:             { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  headerTitle:        { fontSize: 22, fontWeight: '700', color: '#0A0A0A' },
+  refreshBtn:         { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFF4EE', alignItems: 'center', justifyContent: 'center' },
+
+  // Score
+  scoreCard:          { marginHorizontal: 16, backgroundColor: '#0A0A0A', borderRadius: 20, padding: 20, marginBottom: 8 },
+  scoreTop:           { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  scoreLabel:         { fontSize: 10, color: 'rgba(255,255,255,0.4)', letterSpacing: 1, marginBottom: 4 },
+  scoreNiveau:        { fontSize: 18, fontWeight: '700', color: '#fff' },
+  scoreCircle:        { width: 70, height: 70, borderRadius: 35, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  scoreValue:         { fontSize: 24, fontWeight: '800' },
+  scoreMax:           { fontSize: 11, color: 'rgba(255,255,255,0.4)' },
+  scoreTrack:         { height: 6, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 3, marginBottom: 16, overflow: 'hidden' },
+  scoreFill:          { height: '100%', borderRadius: 3 },
+  scoreDetail:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  scoreDetailLabel:   { fontSize: 12, color: 'rgba(255,255,255,0.6)', flex: 1 },
+  scoreDetailRight:   { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  scoreDetailPts:     { fontSize: 12, fontWeight: '700', color: '#fff', width: 35, textAlign: 'right' },
+  scoreDetailTrack:   { width: 60, height: 4, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' },
+  scoreDetailFill:    { height: '100%', borderRadius: 2 },
+  conseilsBox:        { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
+  conseilsTitle:      { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.7)', marginBottom: 8 },
+  conseilText:        { fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 18, marginBottom: 4 },
+
+  // Section
+  section:            { paddingHorizontal: 16, marginTop: 16 },
+  sectionTitle:       { fontSize: 16, fontWeight: '700', color: '#0A0A0A', marginBottom: 12 },
+
+  // Solde
+  soldeCard:          { backgroundColor: '#F8F8F8', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#F0F0F0' },
+  soldeRow:           { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginBottom: 14 },
+  soldeItem:          { alignItems: 'center' },
+  soldeLabel:         { fontSize: 11, color: '#999', marginBottom: 6 },
+  soldeValue:         { fontSize: 20, fontWeight: '700', color: '#0A0A0A' },
+  soldeCurrency:      { fontSize: 11, color: '#999', marginTop: 2 },
+  tendanceBadge:      { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, padding: 10, marginBottom: 12 },
+  tendanceText:       { fontSize: 12, fontWeight: '600', flex: 1 },
+  predRow:            { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#F0F0F0' },
+  predDate:           { fontSize: 12, color: '#999' },
+  predValue:          { fontSize: 13, fontWeight: '700' },
+
+  // Recommandations
+  recoCard:           { flexDirection: 'row', backgroundColor: '#F8F8F8', borderRadius: 14, padding: 14, marginBottom: 10, gap: 12, borderWidth: 1, borderColor: '#F0F0F0' },
+  recoLeft:           {},
+  recoIconWrap:       { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  recoContent:        { flex: 1 },
+  recoHeader:         { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 },
+  recoTitre:          { fontSize: 13, fontWeight: '700', color: '#0A0A0A', flex: 1 },
+  impactBadge:        { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  impactText:         { fontSize: 10, fontWeight: '700' },
+  recoDesc:           { fontSize: 12, color: '#666', lineHeight: 17 },
+
+  // Chat button
+  chatBtn:            { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, marginTop: 16, marginBottom: 30, backgroundColor: '#FFF4EE', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#FFE0CC' },
+  chatBtnLeft:        { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  chatBtnIcon:        { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center' },
+  chatBtnTitle:       { fontSize: 15, fontWeight: '700', color: '#0A0A0A', marginBottom: 2 },
+  chatBtnSub:         { fontSize: 12, color: '#999' },
+});

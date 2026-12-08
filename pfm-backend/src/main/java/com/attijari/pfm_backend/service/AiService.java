@@ -1,6 +1,12 @@
 package com.attijari.pfm_backend.service;
 
+import com.attijari.pfm_backend.model.Objectif;
+import com.attijari.pfm_backend.model.ProfilJoueur;
+import com.attijari.pfm_backend.repository.DefiRepository;
+import com.attijari.pfm_backend.repository.ObjectifRepository;
+import com.attijari.pfm_backend.repository.ProfilJoueurRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.*;
@@ -9,7 +15,8 @@ import java.util.*;
 @Service
 public class AiService {
 
-    private static final String AI_URL = "http://localhost:9000";
+    @Value("${ai.service.url:http://localhost:9000}")
+    private String aiUrl;
 
     @Autowired
     private RestTemplate restTemplate;
@@ -20,21 +27,23 @@ public class AiService {
     @Autowired
     private BudgetService budgetService;
 
+    @Autowired
+    private ObjectifRepository objectifRepository;
+
+    @Autowired
+    private DefiRepository defiRepository;
+
+    @Autowired
+    private ProfilJoueurRepository profilRepository;
+
     // ── Catégorisation ──
     public Map<String, Object> predictCategory(String description) {
-        String url = AI_URL + "/predict/category";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
         Map<String, String> body = Map.of("description", description);
-        HttpEntity<Map<String, String>> request = new HttpEntity<>(body, headers);
-        return restTemplate.postForObject(url, request, Map.class);
+        return post("/predict/category", body);
     }
 
-    // ── Prévision de solde ──
+    // ── Prévision de solde (utilise tout l'historique) ──
     public Map<String, Object> predictSolde(int jours) {
-        String url = AI_URL + "/predict/solde";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
         List<Map<String, Object>> transactions = transactionService.getAllTransactions()
             .stream().map(t -> {
                 Map<String, Object> map = new HashMap<>();
@@ -47,70 +56,53 @@ public class AiService {
                 return map;
             }).toList();
         Map<String, Object> body = Map.of("transactions", transactions, "jours", jours);
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        return restTemplate.postForObject(url, request, Map.class);
+        return post("/predict/solde", body);
     }
 
     // ── Score financier ──
-    public Map<String, Object> getScore() {
-        String url = AI_URL + "/score";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        Double totalDepenses = transactionService.getTotalDepenses();
-        Double totalRevenus  = transactionService.getTotalRevenus();
-        List<Map<String, Object>> budgets = budgetService.getBudgetsAvecProgression("2026-06");
+    public Map<String, Object> getScore(String mois) {
+        String m = resolveMois(mois);
 
         Map<String, Object> body = new HashMap<>();
-        body.put("totalDepenses",  totalDepenses);
-        body.put("totalRevenus",   totalRevenus);
-        body.put("budgets",        budgets);
-        body.put("objectifs",      List.of());
-        body.put("defisCompletes", 2);
-        body.put("streak",         3);
+        body.put("totalDepenses",  transactionService.getTotalDepenses(m));
+        body.put("totalRevenus",   transactionService.getTotalRevenus(m));
+        body.put("budgets",        budgetService.getBudgetsAvecProgression(m));
+        body.put("objectifs",      objectifsPourIa());
+        body.put("defisCompletes", defiRepository.findByStatut("COMPLETE").size());
+        body.put("streak",         getStreak());
 
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        return restTemplate.postForObject(url, request, Map.class);
+        Map<String, Object> result = post("/score", body);
+        if (result != null) {
+            result.put("mois", m);
+        }
+        return result;
     }
 
     // ── Recommandations ──
-    public Map<String, Object> getRecommandations() {
-        String url = AI_URL + "/recommandations";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        Double totalDepenses    = transactionService.getTotalDepenses();
-        Double totalRevenus     = transactionService.getTotalRevenus();
-        Map<String, Double> par = transactionService.getDepensesParCategorie();
+    public Map<String, Object> getRecommandations(String mois) {
+        String m = resolveMois(mois);
 
         Map<String, Object> body = new HashMap<>();
-        body.put("totalDepenses", totalDepenses);
-        body.put("totalRevenus",  totalRevenus);
-        body.put("parCategorie",  par);
-        body.put("budgets",       List.of());
-        body.put("objectifs",     List.of());
-        body.put("score",         70);
+        body.put("totalDepenses", transactionService.getTotalDepenses(m));
+        body.put("totalRevenus",  transactionService.getTotalRevenus(m));
+        body.put("parCategorie",  transactionService.getDepensesParCategorie(m));
+        body.put("budgets",       budgetService.getBudgetsAvecProgression(m));
+        body.put("objectifs",     objectifsPourIa());
+        body.put("score",         calculerScore(m));
 
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        return restTemplate.postForObject(url, request, Map.class);
+        return post("/recommandations", body);
     }
 
     // ── Chat IA ──
-    public Map<String, Object> chat(String message, List<Map<String, String>> history) {
-        String url = AI_URL + "/chat";
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        Double totalDepenses    = transactionService.getTotalDepenses();
-        Double totalRevenus     = transactionService.getTotalRevenus();
-        Map<String, Double> par = transactionService.getDepensesParCategorie();
+    public Map<String, Object> chat(String message, List<Map<String, String>> history, String mois) {
+        String m = resolveMois(mois);
 
         Map<String, Object> stats = new HashMap<>();
-        stats.put("totalDepenses", totalDepenses);
-        stats.put("totalRevenus",  totalRevenus);
-        stats.put("parCategorie",  par);
+        stats.put("totalDepenses", transactionService.getTotalDepenses(m));
+        stats.put("totalRevenus",  transactionService.getTotalRevenus(m));
+        stats.put("parCategorie",  transactionService.getDepensesParCategorie(m));
 
-        List<Map<String, Object>> transactions = transactionService.getAllTransactions()
+        List<Map<String, Object>> transactions = transactionService.getTransactionsDuMois(m)
             .stream().map(t -> {
                 Map<String, Object> map = new HashMap<>();
                 map.put("merchant", t.getMerchant());
@@ -125,10 +117,54 @@ public class AiService {
         body.put("history",      history);
         body.put("transactions", transactions);
         body.put("stats",        stats);
-        body.put("budgets",      List.of());
-        body.put("objectifs",    List.of());
+        body.put("budgets",      budgetService.getBudgetsAvecProgression(m));
+        body.put("objectifs",    objectifsPourIa());
 
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        return restTemplate.postForObject(url, request, Map.class);
+        return post("/chat", body);
+    }
+
+    // ── Utilitaires ──
+
+    /** Mois demandé ("YYYY-MM"), sinon le mois de la dernière transaction. */
+    private String resolveMois(String mois) {
+        return (mois != null && !mois.isBlank()) ? mois : transactionService.getDernierMois();
+    }
+
+    private List<Map<String, Object>> objectifsPourIa() {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Objectif o : objectifRepository.findAll()) {
+            Map<String, Object> map = new HashMap<>();
+            map.put("nom",           o.getNom());
+            map.put("montantCible",  o.getMontantCible() != null ? o.getMontantCible() : 0.0);
+            map.put("montantActuel", o.getMontantActuel() != null ? o.getMontantActuel() : 0.0);
+            map.put("dateEcheance",  o.getDateEcheance());
+            result.add(map);
+        }
+        return result;
+    }
+
+    private int getStreak() {
+        return profilRepository.findAll().stream()
+            .findFirst()
+            .map(ProfilJoueur::getStreak)
+            .filter(Objects::nonNull)
+            .orElse(0);
+    }
+
+    /** Score réel calculé par le service IA (0 si indisponible). */
+    private int calculerScore(String mois) {
+        Map<String, Object> score = getScore(mois);
+        if (score != null && score.get("score") instanceof Number n) {
+            return n.intValue();
+        }
+        return 0;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> post(String path, Object body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<Object> request = new HttpEntity<>(body, headers);
+        return restTemplate.postForObject(aiUrl + path, request, Map.class);
     }
 }

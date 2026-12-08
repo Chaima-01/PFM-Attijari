@@ -3,8 +3,7 @@ uvicorn
 scikit-learn
 pandas
 numpy
-prophet
-sentence-transformers
-requests
 joblib
 pydantic
+groq
+python-dotenv

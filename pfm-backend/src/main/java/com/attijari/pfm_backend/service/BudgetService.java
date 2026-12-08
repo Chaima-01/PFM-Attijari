@@ -17,7 +17,8 @@ public class BudgetService {
 
     public List<Map<String, Object>> getBudgetsAvecProgression(String mois) {
         List<Budget> budgets = budgetRepository.findByMois(mois);
-        Map<String, Double> depensesParCat = transactionService.getDepensesParCategorie();
+        // Dépenses du mois demandé uniquement (et non de tout l'historique)
+        Map<String, Double> depensesParCat = transactionService.getDepensesParCategorie(mois);
         List<Map<String, Object>> result = new ArrayList<>();
 
         for (Budget b : budgets) {

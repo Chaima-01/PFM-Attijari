@@ -40,11 +40,19 @@ public class TransactionController {
     }
 
     @GetMapping("/stats")
-    public Map<String, Object> getStats() {
+    public Map<String, Object> getStats(@RequestParam(required = false) String mois) {
+        if (mois == null || mois.isBlank()) {
+            return Map.of(
+                "totalDepenses", transactionService.getTotalDepenses(),
+                "totalRevenus",  transactionService.getTotalRevenus(),
+                "parCategorie",  transactionService.getDepensesParCategorie()
+            );
+        }
         return Map.of(
-            "totalDepenses", transactionService.getTotalDepenses(),
-            "totalRevenus",  transactionService.getTotalRevenus(),
-            "parCategorie",  transactionService.getDepensesParCategorie()
+            "mois",          mois,
+            "totalDepenses", transactionService.getTotalDepenses(mois),
+            "totalRevenus",  transactionService.getTotalRevenus(mois),
+            "parCategorie",  transactionService.getDepensesParCategorie(mois)
         );
     }
 

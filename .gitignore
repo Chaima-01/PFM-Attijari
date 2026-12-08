@@ -5,3 +5,9 @@ __pycache__/
 target/
 .expo/
 *.log
+
+# Frontend
+.idea/
+.claude/settings.local.json
+PFM-Attijari-git-backup/
+.venv/

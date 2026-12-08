@@ -11,4 +11,5 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findByMerchantContainingIgnoreCase(String merchant);
     List<Transaction> findByAmountLessThan(Double amount);
     List<Transaction> findByAmountGreaterThan(Double amount);
+    List<Transaction> findByDateStartingWith(String prefix);
 }

@@ -28,21 +28,23 @@ public class AiController {
 
     // Score financier
     @GetMapping("/score")
-    public Map<String, Object> getScore() {
-        return aiService.getScore();
+    public Map<String, Object> getScore(@RequestParam(required = false) String mois) {
+        return aiService.getScore(mois);
     }
 
     // Recommandations
     @GetMapping("/recommandations")
-    public Map<String, Object> getRecommandations() {
-        return aiService.getRecommandations();
+    public Map<String, Object> getRecommandations(@RequestParam(required = false) String mois) {
+        return aiService.getRecommandations(mois);
     }
 
     // Chat IA
     @PostMapping("/chat")
     public Map<String, Object> chat(@RequestBody Map<String, Object> body) {
         String message = (String) body.get("message");
+        @SuppressWarnings("unchecked")
         List<Map<String, String>> history = (List<Map<String, String>>) body.getOrDefault("history", List.of());
-        return aiService.chat(message, history);
+        String mois = (String) body.get("mois");
+        return aiService.chat(message, history, mois);
     }
 }
