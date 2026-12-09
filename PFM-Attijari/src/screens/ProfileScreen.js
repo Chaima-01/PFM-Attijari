@@ -3,11 +3,13 @@ import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Modal, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { api } from '../services/api';
 import { Alert } from '../utils/alert';
-import { THEME } from '../constants/theme';
+import { THEME, themed } from '../constants/theme';
 import { PROFIL, nomComplet } from '../constants/profile';
+import { getReglages, setReglages } from '../settings';
+import { t } from '../i18n';
 
 const NIVEAUX = {
   BRONZE:  { label: 'Bronze',  color: '#A0612B' },
@@ -32,6 +34,30 @@ function Ligne({ icon, label, value, onPress, right, last }) {
   return onPress
     ? <TouchableOpacity onPress={onPress} activeOpacity={0.6} accessibilityRole="button">{Contenu}</TouchableOpacity>
     : Contenu;
+}
+
+// Choix sur une ligne (ex. Français | English).
+function Segment({ options, valeur, onChange }) {
+  return (
+    <View style={styles.segment} accessibilityRole="radiogroup">
+      {options.map(o => {
+        const actif = o.valeur === valeur;
+        return (
+          <TouchableOpacity
+            key={o.valeur}
+            style={[styles.segmentBtn, actif && styles.segmentBtnActif]}
+            onPress={() => onChange(o.valeur)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: actif }}
+            activeOpacity={0.8}
+          >
+            {o.icon ? <Ionicons name={o.icon} size={14} color={actif ? '#FFFFFF' : THEME.textMuted} /> : null}
+            <Text style={[styles.segmentTexte, actif && styles.segmentTexteActif]}>{o.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
 }
 
 function Section({ titre, children }) {
@@ -62,13 +88,13 @@ export default function ProfileScreen({ navigation }) {
 
   const profil  = gamif?.profil || {};
   const niveau  = NIVEAUX[profil.niveau] || NIVEAUX.BRONZE;
-  const bientot = (fonction) => Alert.alert(fonction, 'Cette fonction sera disponible dans une prochaine version.');
+  const bientot = (fonction) => Alert.alert(t(fonction), t('Cette fonction sera disponible dans une prochaine version.'));
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* En-tête */}
       <View style={styles.header}>
-        <Text style={styles.headerTitre}>Mon profil</Text>
+        <Text style={styles.headerTitre}>{t("Mon profil")}</Text>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
@@ -78,71 +104,99 @@ export default function ProfileScreen({ navigation }) {
             <Text style={styles.avatarTexte}>{PROFIL.initiales}</Text>
           </View>
           <Text style={styles.heroNom}>{nomComplet}</Text>
-          <Text style={styles.heroSub}>Client depuis {PROFIL.clientDepuis} · {PROFIL.agence}</Text>
+          <Text style={styles.heroSub}>{t('Client depuis {a}', { a: PROFIL.clientDepuis })} · {t(PROFIL.agence)}</Text>
 
           <View style={styles.heroStats}>
             <View style={styles.heroStat}>
               {loading ? <ActivityIndicator color="#fff" /> :
                 <Text style={styles.heroStatValeur}>{score?.score ?? '—'}<Text style={styles.heroStatUnite}>/100</Text></Text>}
-              <Text style={styles.heroStatLabel}>Score financier</Text>
+              <Text style={styles.heroStatLabel}>{t("Score financier")}</Text>
             </View>
             <View style={styles.heroSep} />
             <View style={styles.heroStat}>
               {loading ? <ActivityIndicator color="#fff" /> :
-                <Text style={styles.heroStatValeur}>{gamif ? niveau.label : '—'}</Text>}
-              <Text style={styles.heroStatLabel}>Niveau</Text>
+                <Text style={styles.heroStatValeur}>{gamif ? t(niveau.label) : '—'}</Text>}
+              <Text style={styles.heroStatLabel}>{t("Niveau")}</Text>
             </View>
             <View style={styles.heroSep} />
             <View style={styles.heroStat}>
               {loading ? <ActivityIndicator color="#fff" /> :
                 <Text style={styles.heroStatValeur}>{profil.pointsTotal ?? '—'}</Text>}
-              <Text style={styles.heroStatLabel}>Points</Text>
+              <Text style={styles.heroStatLabel}>{t("Points")}</Text>
             </View>
           </View>
         </View>
 
-        <Section titre="Mes informations">
-          <Ligne icon="mail-outline"     label="E-mail"    value={PROFIL.email} />
-          <Ligne icon="call-outline"     label="Téléphone" value={PROFIL.telephone} />
-          <Ligne icon="card-outline"     label="Compte principal" value={`${PROFIL.typeCompte} · ${PROFIL.compte}`} />
-          <Ligne icon="business-outline" label="Agence"    value={PROFIL.agence} last />
+        <Section titre={t("Mes informations")}>
+          <Ligne icon="mail-outline"     label={t("E-mail")}    value={PROFIL.email} />
+          <Ligne icon="call-outline"     label={t("Téléphone")} value={PROFIL.telephone} />
+          <Ligne icon="card-outline"     label={t("Compte principal")} value={`${t(PROFIL.typeCompte)} · ${PROFIL.compte}`} />
+          <Ligne icon="business-outline" label={t("Agence")}    value={t(PROFIL.agence)} last />
         </Section>
 
-        <Section titre="Mon activité">
-          <Ligne icon="trophy-outline"  label="Défis & récompenses"
-                 value={gamif ? `${gamif.defisCompletes ?? 0} défi(s) complété(s) · ${gamif.badgesObtenus ?? 0} badge(s)` : undefined}
+        <Section titre={t("Mon activité")}>
+          <Ligne icon="trophy-outline"  label={t("Défis & récompenses")}
+                 value={gamif ? t('{d} défi(s) complété(s) · {b} badge(s)', { d: gamif.defisCompletes ?? 0, b: gamif.badgesObtenus ?? 0 }) : undefined}
                  onPress={() => navigation.navigate('Gamification')} />
-          <Ligne icon="sparkles-outline" label="Intelligence financière" value="Score, prévision de solde, conseils"
+          <Ligne icon="sparkles-outline" label={t("Intelligence financière")} value={t("Score, prévision de solde, conseils")}
                  onPress={() => navigation.navigate('IA')} />
-          <Ligne icon="wallet-outline"  label="Budgets & objectifs" onPress={() => navigation.navigate('Main', { screen: 'Budget' })} />
-          <Ligne icon="chatbubbles-outline" label="Assistant financier IA" onPress={() => navigation.navigate('Chat')} last />
+          <Ligne icon="wallet-outline"  label={t("Budgets & objectifs")} onPress={() => navigation.navigate('Main', { screen: 'Budget' })} />
+          <Ligne icon="chatbubbles-outline" label={t("Assistant financier IA")} onPress={() => navigation.navigate('Chat')} last />
         </Section>
 
-        <Section titre="Préférences">
-          <Ligne icon="notifications-outline" label="Notifications" value="Alertes de budget et défis"
+        <Section titre={t("Préférences")}>
+          <Ligne icon="notifications-outline" label={t("Notifications")} value={t("Alertes de budget et défis")}
                  right={<Switch value={notifs} onValueChange={setNotifs}
                    trackColor={{ true: THEME.primary, false: '#D6D6D6' }} thumbColor="#fff" activeThumbColor="#fff" />} />
-          <Ligne icon="eye-off-outline" label="Masquer le solde à l'ouverture"
+          <Ligne icon="eye-off-outline" label={t("Masquer le solde à l'ouverture")}
                  right={<Switch value={masquer} onValueChange={setMasquer}
                    trackColor={{ true: THEME.primary, false: '#D6D6D6' }} thumbColor="#fff" activeThumbColor="#fff" />} />
-          <Ligne icon="language-outline" label="Langue" value="Français" last />
         </Section>
 
-        <Section titre="Sécurité">
-          <Ligne icon="lock-closed-outline"  label="Changer mon code d'accès" onPress={() => bientot("Code d'accès")} />
-          <Ligne icon="phone-portrait-outline" label="Appareils connectés"   onPress={() => bientot('Appareils connectés')} last />
+        <Section titre={t('Langue et apparence')}>
+          <View style={styles.reglage}>
+            <View style={styles.reglageHaut}>
+              <View style={styles.ligneIcon}><Ionicons name="language-outline" size={18} color={THEME.primaryText} /></View>
+              <Text style={styles.ligneLabel}>{t('Langue')}</Text>
+            </View>
+            <Segment
+              valeur={getReglages().langue}
+              onChange={langue => setReglages({ langue })}
+              options={[{ valeur: 'fr', label: 'Français' }, { valeur: 'en', label: 'English' }]}
+            />
+          </View>
+          <View style={[styles.reglage, { borderBottomWidth: 0 }]}>
+            <View style={styles.reglageHaut}>
+              <View style={styles.ligneIcon}><Ionicons name="contrast-outline" size={18} color={THEME.primaryText} /></View>
+              <Text style={styles.ligneLabel}>{t('Apparence')}</Text>
+            </View>
+            <Segment
+              valeur={getReglages().apparence}
+              onChange={apparence => setReglages({ apparence })}
+              options={[
+                { valeur: 'clair',   label: t('Clair'),   icon: 'sunny-outline' },
+                { valeur: 'sombre',  label: t('Sombre'),  icon: 'moon-outline' },
+                { valeur: 'systeme', label: t('Auto'),    icon: 'phone-portrait-outline' },
+              ]}
+            />
+          </View>
         </Section>
 
-        <Section titre="Aide">
-          <Ligne icon="help-circle-outline" label="Centre d'aide"  onPress={() => bientot("Centre d'aide")} />
-          <Ligne icon="information-circle-outline" label="À propos" value="PFM Attijari · version 1.0" last />
+        <Section titre={t("Sécurité")}>
+          <Ligne icon="lock-closed-outline"  label={t("Changer mon code d'accès")} onPress={() => bientot("Code d'accès")} />
+          <Ligne icon="phone-portrait-outline" label={t("Appareils connectés")}   onPress={() => bientot('Appareils connectés')} last />
+        </Section>
+
+        <Section titre={t("Aide")}>
+          <Ligne icon="help-circle-outline" label={t("Centre d'aide")}  onPress={() => bientot("Centre d'aide")} />
+          <Ligne icon="information-circle-outline" label={t("À propos")} value={t("PFM Attijari · version 1.0")} last />
         </Section>
 
         <TouchableOpacity style={styles.logout} onPress={() => setShowLogout(true)} activeOpacity={0.8}>
           <Ionicons name="log-out-outline" size={20} color={THEME.dangerText} />
-          <Text style={styles.logoutTexte}>Se déconnecter</Text>
+          <Text style={styles.logoutTexte}>{t("Se déconnecter")}</Text>
         </TouchableOpacity>
-        <Text style={styles.demo}>Profil de démonstration — aucune donnée personnelle réelle.</Text>
+        <Text style={styles.demo}>{t("Profil de démonstration — aucune donnée personnelle réelle.")}</Text>
       </ScrollView>
 
       {/* Confirmation de déconnexion */}
@@ -152,17 +206,17 @@ export default function ProfileScreen({ navigation }) {
             <View style={styles.dialogIcon}>
               <Ionicons name="log-out-outline" size={26} color={THEME.dangerText} />
             </View>
-            <Text style={styles.dialogTitre}>Se déconnecter ?</Text>
-            <Text style={styles.dialogTexte}>Vous devrez vous identifier à nouveau pour accéder à vos comptes.</Text>
+            <Text style={styles.dialogTitre}>{t("Se déconnecter ?")}</Text>
+            <Text style={styles.dialogTexte}>{t("Vous devrez vous identifier à nouveau pour accéder à vos comptes.")}</Text>
             <View style={styles.dialogBtns}>
               <TouchableOpacity style={[styles.dialogBtn, styles.dialogAnnuler]} onPress={() => setShowLogout(false)}>
-                <Text style={styles.dialogAnnulerTexte}>Annuler</Text>
+                <Text style={styles.dialogAnnulerTexte}>{t("Annuler")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.dialogBtn, styles.dialogConfirmer]}
                 onPress={() => { setShowLogout(false); navigation.navigate('Main', { screen: 'Accueil' }); }}
               >
-                <Text style={styles.dialogConfirmerTexte}>Se déconnecter</Text>
+                <Text style={styles.dialogConfirmerTexte}>{t("Se déconnecter")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -172,7 +226,7 @@ export default function ProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(StyleSheet.create({
   container:   { flex: 1, backgroundColor: THEME.surface },
 
   header:      { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, backgroundColor: THEME.surface },
@@ -202,6 +256,14 @@ const styles = StyleSheet.create({
   ligneLabel:  { fontSize: 15, fontWeight: '600', color: THEME.textH2 },
   ligneValue:  { fontSize: 13, color: THEME.textMuted, marginTop: 2 },
 
+  reglage:     { paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: THEME.border, gap: 10 },
+  reglageHaut: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  segment:     { flexDirection: 'row', backgroundColor: THEME.surface, borderRadius: 12, padding: 4, gap: 4 },
+  segmentBtn:  { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 9, minHeight: 40 },
+  segmentBtnActif: { backgroundColor: THEME.primary },
+  segmentTexte:{ fontSize: 14, fontWeight: '600', color: THEME.textMuted },
+  segmentTexteActif: { color: '#FFFFFF' },
+
   logout:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 16, marginTop: 24, paddingVertical: 14, borderRadius: 14, backgroundColor: THEME.dangerLight },
   logoutTexte: { fontSize: 15, fontWeight: '700', color: THEME.dangerText },
   demo:        { fontSize: 12, color: THEME.textMuted, textAlign: 'center', marginTop: 12 },
@@ -217,4 +279,4 @@ const styles = StyleSheet.create({
   dialogAnnulerTexte: { fontSize: 15, fontWeight: '600', color: THEME.textH2 },
   dialogConfirmer:    { backgroundColor: THEME.dangerText },
   dialogConfirmerTexte: { fontSize: 15, fontWeight: '700', color: '#fff' },
-});
+}));

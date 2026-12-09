@@ -17,7 +17,7 @@ navigateur ──► Vercel
 
 | Fichier | Rôle |
 |---|---|
-| `supabase/schema.sql` | crée les tables et insère les données de démo (à lancer une fois dans Supabase) |
+| `infra/supabase/schema.sql` | crée les tables et insère les données de démo (à lancer une fois dans Supabase) |
 | `api/index.py` | point d'entrée de la fonction Vercel |
 | `server/app.py`, `server/db.py` | l'API (routes, calculs, accès à PostgreSQL) |
 | `requirements.txt` | dépendances Python de la fonction Vercel (versions figées) |
@@ -27,7 +27,7 @@ navigateur ──► Vercel
 
 1. Créer un compte sur [supabase.com](https://supabase.com), puis **New project**.
    Choisir un mot de passe de base de données (le noter) et une région proche (par exemple Europe).
-2. Menu **SQL Editor** → **New query** → coller tout le contenu de `supabase/schema.sql` → **Run**.
+2. Menu **SQL Editor** → **New query** → coller tout le contenu de `infra/supabase/schema.sql` → **Run**.
    Vérifier dans **Table Editor** que les 6 tables existent, avec 10 transactions.
 3. Récupérer l'adresse de connexion : bouton **Connect** en haut de la page →
    onglet **Connection string** → section **Transaction pooler** (port **6543**).

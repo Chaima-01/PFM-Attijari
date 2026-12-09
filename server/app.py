@@ -17,11 +17,11 @@ from server import db
 
 # Le code IA existant (pfm-ai/) est réutilisé tel quel
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pfm-ai"))
-from models.categorisation import load_model, predict_category  # noqa: E402
-from models.prevision import predict_solde                       # noqa: E402
-from models.score import calculate_score                         # noqa: E402
-from routes.chat_route import ChatRequest, chat as chat_ia        # noqa: E402
-from routes.recommandations_route import RecommandationRequest, get_recommandations  # noqa: E402
+from app.services.categorisation import load_model, predict_category  # noqa: E402
+from app.services.prevision import predict_solde                       # noqa: E402
+from app.services.score import calculate_score                         # noqa: E402
+from app.api.chat import ChatRequest, chat as chat_ia                # noqa: E402
+from app.api.recommandations import RecommandationRequest, get_recommandations  # noqa: E402
 
 app = FastAPI(title="PFM — Attijari Bank", version="2.0.0")
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",

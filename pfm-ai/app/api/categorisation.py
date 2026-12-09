@@ -1,14 +1,9 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
-from models.categorisation import predict_category, load_model
+from app.services.categorisation import predict_category, load_model
 
 router = APIRouter()
-model  = None
-
-@router.on_event("startup")
-async def startup():
-    global model
-    model = load_model()
+model  = None  # chargé au premier appel
 
 class PredictRequest(BaseModel):
     description: str

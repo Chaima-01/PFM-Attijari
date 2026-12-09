@@ -1,97 +1,42 @@
-import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useRef } from 'react';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
 
-import HomeScreen         from './src/screens/HomeScreen';
-import DashboardScreen    from './src/screens/DashboardScreen';
-import TransactionsScreen from './src/screens/TransactionsScreen';
-import BudgetScreen       from './src/screens/BudgetScreen';
-import AIScreen           from './src/screens/AIScreen';
-import ChatScreen         from './src/screens/ChatScreen';
-import GamificationScreen from './src/screens/GamificationScreen';
-import ProfileScreen      from './src/screens/ProfileScreen';
-import { THEME }          from './src/constants/theme';
+import AppNavigator, { linking } from './src/navigation/AppNavigator';
+import { THEME, finChargementTheme } from './src/constants/theme';
+import { useReglages } from './src/hooks/useReglages';
 
-const Tab   = createBottomTabNavigator();
-const Stack = createNativeStackNavigator();
-
-// Les URL du site web ouvrent directement le bon écran (ex. /budget, /profil).
-const linking = {
-  prefixes: [],
-  config: {
-    screens: {
-      Main: {
-        screens: {
-          Accueil: '',
-          Dashboard: 'analyses',
-          Transactions: 'transactions',
-          Budget: 'budget',
-          Profil: 'profil',
-        },
-      },
-      IA: 'ia',
-      Chat: 'assistant',
-      Gamification: 'defis',
-    },
-  },
-};
-
-const TAB_LABELS = { Dashboard: 'Analyses', Transactions: 'Opérations' };
-
-const TAB_ICONS = {
-  Accueil:      { active: 'home',              inactive: 'home-outline' },
-  Dashboard:    { active: 'bar-chart',         inactive: 'bar-chart-outline' },
-  Transactions: { active: 'receipt',           inactive: 'receipt-outline' },
-  Budget:       { active: 'wallet',            inactive: 'wallet-outline' },
-  Profil:       { active: 'person-circle',     inactive: 'person-circle-outline' },
-};
-
-function TabNavigator() {
-  return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, size, color }) => {
-          const icons = TAB_ICONS[route.name];
-          return <Ionicons name={focused ? icons.active : icons.inactive} size={22} color={color} />;
-        },
-        tabBarLabel:             TAB_LABELS[route.name] || route.name,
-        tabBarActiveTintColor:   THEME.primaryText,
-        tabBarInactiveTintColor: THEME.textMuted,
-        headerShown:             false,
-        tabBarStyle: {
-          minHeight:       64,
-          paddingTop:      6,
-          paddingBottom:   8,
-          backgroundColor: THEME.background,
-          borderTopColor:  THEME.border,
-          borderTopWidth:  1,
-          elevation:       0,
-        },
-        tabBarItemStyle:  { paddingHorizontal: 0, paddingVertical: 2 },
-        tabBarIconStyle:  { height: 24 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600', lineHeight: 16, flexShrink: 0 },
-      })}
-    >
-      <Tab.Screen name="Accueil"      component={HomeScreen} />
-      <Tab.Screen name="Dashboard"    component={DashboardScreen} />
-      <Tab.Screen name="Transactions" component={TransactionsScreen} />
-      <Tab.Screen name="Budget"       component={BudgetScreen} />
-      <Tab.Screen name="Profil"       component={ProfileScreen} />
-    </Tab.Navigator>
-  );
-}
+// Tous les écrans sont chargés : THEME peut maintenant suivre le mode choisi.
+finChargementTheme();
 
 export default function App() {
+  // Quand la langue ou l'apparence change, toute l'interface est redessinée
+  // (clé `version`) en gardant l'écran où se trouve l'utilisateur.
+  const { version, langue, mode } = useReglages();
+  const navState = useRef(undefined);
+
+  const sombre = mode === 'sombre';
+  const base = sombre ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: THEME.primary, background: THEME.background, card: THEME.background,
+      text: THEME.textH1, border: THEME.border,
+    },
+  };
+
   return (
-    <NavigationContainer linking={linking} documentTitle={{ formatter: () => 'PFM Attijari' }}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Main"          component={TabNavigator} />
-        <Stack.Screen name="IA"            component={AIScreen} />
-        <Stack.Screen name="Chat"          component={ChatScreen} />
-        <Stack.Screen name="Gamification"  component={GamificationScreen} />
-      </Stack.Navigator>
+    <NavigationContainer
+      key={`${version}-${langue}-${mode}`}
+      theme={navTheme}
+      linking={linking}
+      initialState={navState.current}
+      onStateChange={st => { navState.current = st; }}
+      documentTitle={{ formatter: () => 'PFM Attijari' }}
+    >
+      <StatusBar style={sombre ? 'light' : 'dark'} />
+      <AppNavigator />
     </NavigationContainer>
   );
 }

@@ -3,13 +3,16 @@ import {
   View, Text, StyleSheet, SafeAreaView, ScrollView,
   TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { api } from '../services/api';
 
+import { themed } from '../constants/theme';
+import { t } from '../i18n';
+import { getLangue } from '../settings';
 const SUGGESTIONS = [
   "Combien j'ai dépensé ce mois ?",
   "Quelle est ma principale dépense ?",
-  "Puis-je me permettre 500 TND ?",
+  "Puis-je me permettre 500 DT ?",
   "Comment améliorer mon budget ?",
 ];
 
@@ -17,7 +20,7 @@ export default function ChatScreen({ navigation }) {
   const [messages, setMessages]   = useState([
     {
       role: 'assistant',
-      content: 'Bonjour ! Je suis Attijari AI, votre assistant financier personnel. Comment puis-je vous aider aujourd\'hui ? 😊',
+      content: t("Bonjour ! Je suis Attijari AI, votre assistant financier personnel. Comment puis-je vous aider aujourd'hui ? 😊"),
     }
   ]);
   const [input, setInput]         = useState('');
@@ -39,7 +42,9 @@ export default function ChatScreen({ navigation }) {
 
     try {
       const history = messages.map(m => ({ role: m.role, content: m.content }));
-      const result  = await api.chat(msg, history);
+      // En anglais, on demande à l'assistant de répondre en anglais.
+      const envoye  = getLangue() === 'en' ? `${msg}\n\n(Please answer in English.)` : msg;
+      const result  = await api.chat(envoye, history);
       setMessages(prev => [...prev, {
         role:    'assistant',
         content: result.response,
@@ -47,7 +52,7 @@ export default function ChatScreen({ navigation }) {
     } catch (err) {
       setMessages(prev => [...prev, {
         role:    'assistant',
-        content: 'Désolé, une erreur s\'est produite. Réessayez.',
+        content: t("Désolé, une erreur s'est produite. Réessayez."),
       }]);
     } finally {
       setLoading(false);
@@ -63,10 +68,12 @@ export default function ChatScreen({ navigation }) {
           <Ionicons name="arrow-back" size={22} color="#0A0A0A" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <View style={styles.avatarDot} />
+          <View style={styles.avatarDot}>
+            <Ionicons name="sparkles" size={18} color="#fff" />
+          </View>
           <View>
-            <Text style={styles.headerTitle}>Attijari AI</Text>
-            <Text style={styles.headerSub}>Assistant financier</Text>
+            <Text style={styles.headerTitle}>{t("Attijari AI")}</Text>
+            <Text style={styles.headerSub}>{t("Assistant financier")}</Text>
           </View>
         </View>
         <View style={{ width: 38 }} />
@@ -87,14 +94,14 @@ export default function ChatScreen({ navigation }) {
           {/* Suggestions */}
           {messages.length === 1 && (
             <View style={styles.suggestions}>
-              <Text style={styles.suggestionsTitle}>Questions fréquentes</Text>
+              <Text style={styles.suggestionsTitle}>{t("Questions fréquentes")}</Text>
               {SUGGESTIONS.map((s, i) => (
                 <TouchableOpacity
                   key={i}
                   style={styles.suggestionBtn}
-                  onPress={() => sendMessage(s)}
+                  onPress={() => sendMessage(t(s))}
                 >
-                  <Text style={styles.suggestionText}>{s}</Text>
+                  <Text style={styles.suggestionText}>{t(s)}</Text>
                   <Ionicons name="arrow-forward" size={14} color="#FF6B00" />
                 </TouchableOpacity>
               ))}
@@ -134,7 +141,7 @@ export default function ChatScreen({ navigation }) {
         <View style={styles.inputRow}>
           <TextInput
             style={styles.input}
-            placeholder="Posez votre question..."
+            placeholder={t("Posez votre question...")}
             placeholderTextColor="#8A8A8A"
             value={input}
             onChangeText={setInput}
@@ -155,7 +162,7 @@ export default function ChatScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(StyleSheet.create({
   container:          { flex: 1, backgroundColor: '#FFFFFF' },
 
   header:             { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
@@ -186,4 +193,4 @@ const styles = StyleSheet.create({
   input:              { flex: 1, backgroundColor: '#F8F8F8', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: '#0A0A0A', maxHeight: 100, borderWidth: 1, borderColor: '#F0F0F0' },
   sendBtn:            { width: 42, height: 42, borderRadius: 21, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center' },
   sendBtnDisabled:    { backgroundColor: '#F0F0F0' },
-});
+}));

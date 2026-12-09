@@ -1,15 +1,23 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView,
-  ScrollView, TouchableOpacity, Dimensions,
+  ScrollView, TouchableOpacity,
   ActivityIndicator, Modal
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { COLORS, CATEGORY_CONFIG } from '../constants/categories';
+import { Ionicons } from '../components/Icon';
+import { CATEGORY_CONFIG } from '../constants/categories';
 import CategoryIcon from '../components/CategoryIcon';
 import { api } from '../services/api';
 import ErrorState from '../components/ErrorState';
-import { formatMontant, formatNombre } from '../utils/format';
+import { formatMontant, formatNombre, formatDate } from '../utils/format';
+import { ChartCard, StatTiles, SpendingBars, TopMerchants, BudgetUsage } from '../components/DashboardCharts';
+import { themed, bd, bg, fg } from '../constants/theme';
+import { t, tr } from '../i18n';
+const MOIS_COURTS = ['Janv','Févr','Mars','Avr','Mai','Juin','Juil','Août','Sept','Oct','Nov','Déc'];
+const JOUR_MS = 24 * 60 * 60 * 1000;
+// Date locale « AAAA-MM-JJ » sans décalage de fuseau.
+const isoJour = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseJour = iso => { const [y, m, j] = String(iso).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, j); };
 
 const MOIS_NOMS = [
   'Janvier','Février','Mars','Avril','Mai','Juin',
@@ -21,12 +29,31 @@ export default function DashboardScreen() {
   const [transactions, setTransactions]     = useState([]);
   const [loading, setLoading]               = useState(true);
   const [error, setError]                   = useState(false);
+  const [budgets, setBudgets]               = useState([]);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [selectedYear, setSelectedYear]     = useState(2026);
   const [selectedMonth, setSelectedMonth]   = useState(5); // 0-indexé (5 = Juin)
   const periods = ['Semaine', 'Mois', 'Année'];
 
   useEffect(() => { loadData(); }, []);
+
+  // Budgets du mois choisi (affichés seulement en vue « Mois »).
+  const moisCle = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`;
+  useEffect(() => {
+    if (selectedPeriod !== 'Mois') return;
+    let annule = false;
+    api.getBudgetProgression(moisCle)
+      .then(b => { if (!annule) setBudgets(Array.isArray(b) ? b : []); })
+      .catch(() => { if (!annule) setBudgets([]); });
+    return () => { annule = true; };
+  }, [moisCle, selectedPeriod]);
+
+  // Référence de la vue « Semaine » : la dernière opération connue
+  // (les données de démonstration sont en juin 2026, pas à la date du jour).
+  const dateRef = useMemo(() => {
+    if (!transactions.length) return new Date();
+    return transactions.map(t => parseJour(t.date)).reduce((a, b) => (b > a ? b : a));
+  }, [transactions]);
 
   const loadData = async () => {
     try {
@@ -41,13 +68,11 @@ export default function DashboardScreen() {
   // Filtre les transactions selon la période sélectionnée
   const filteredTransactions = useMemo(() => {
     if (!transactions.length) return [];
-    const now = new Date();
-
     return transactions.filter(t => {
-      const date = new Date(t.date);
+      const date = parseJour(t.date);
       if (selectedPeriod === 'Semaine') {
-        const diff = (now - date) / (1000 * 60 * 60 * 24);
-        return diff <= 7;
+        const diff = Math.round((dateRef - date) / JOUR_MS);
+        return diff >= 0 && diff < 7;
       }
       if (selectedPeriod === 'Mois') {
         return date.getMonth() === selectedMonth && date.getFullYear() === selectedYear;
@@ -57,7 +82,7 @@ export default function DashboardScreen() {
       }
       return true;
     });
-  }, [transactions, selectedPeriod, selectedMonth, selectedYear]);
+  }, [transactions, selectedPeriod, selectedMonth, selectedYear, dateRef]);
 
   const depenses = filteredTransactions.filter(t => t.amount < 0);
   const revenus  = filteredTransactions.filter(t => t.amount > 0);
@@ -73,11 +98,58 @@ export default function DashboardScreen() {
 
   const sortedCategories = Object.entries(parCategorie).sort((a, b) => b[1] - a[1]);
 
+  // ── Série du graphique : par jour (semaine, mois) ou par mois (année) ──
+  const parJour = depenses.reduce((acc, t) => {
+    const k = String(t.date).slice(0, 10);
+    acc[k] = (acc[k] || 0) + Math.abs(t.amount);
+    return acc;
+  }, {});
+  let serie = [];
+  if (selectedPeriod === 'Année') {
+    serie = MOIS_COURTS.map((m, i) => {
+      const prefixe = `${selectedYear}-${String(i + 1).padStart(2, '0')}`;
+      const total = Object.entries(parJour).filter(([k]) => k.startsWith(prefixe)).reduce((s, [, v]) => s + v, 0);
+      return { key: prefixe, label: t(m).charAt(0), value: total, titre: `${t(MOIS_NOMS[i])} ${selectedYear}` };
+    });
+  } else {
+    const debut = selectedPeriod === 'Semaine'
+      ? new Date(dateRef.getTime() - 6 * JOUR_MS)
+      : new Date(selectedYear, selectedMonth, 1);
+    const nbJours = selectedPeriod === 'Semaine' ? 7 : new Date(selectedYear, selectedMonth + 1, 0).getDate();
+    for (let i = 0; i < nbJours; i++) {
+      const d = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + i);
+      const k = isoJour(d);
+      serie.push({ key: k, label: String(d.getDate()), value: parJour[k] || 0, titre: formatDate(k, { annee: true }) });
+    }
+  }
+
+  // ── Chiffres clés ──
+  const nbJoursPeriode = serie.length * (selectedPeriod === 'Année' ? 30.4 : 1);
+  const plusGrosse = depenses.reduce((m, t) => (!m || Math.abs(t.amount) > Math.abs(m.amount) ? t : m), null);
+  const statItems = [
+    { icon: 'calendar-outline', label: t(selectedPeriod === 'Année' ? 'Moyenne / mois' : 'Moyenne / jour'),
+      valeur: formatMontant(selectedPeriod === 'Année' ? totalDepenses / 12 : totalDepenses / Math.max(nbJoursPeriode, 1)) },
+    { icon: 'trending-up-outline', label: t('Plus grosse dépense'),
+      valeur: plusGrosse ? formatMontant(Math.abs(plusGrosse.amount)) : '—',
+      detail: plusGrosse ? plusGrosse.merchant : undefined },
+    { icon: 'receipt-outline', label: t('Opérations'), valeur: String(depenses.length),
+      detail: depenses.length ? t('{m} en moy.', { m: formatMontant(totalDepenses / depenses.length) }) : undefined },
+  ];
+
+  // ── Principaux marchands ──
+  const marchands = Object.values(depenses.reduce((acc, t) => {
+    const k = t.merchant;
+    acc[k] = acc[k] || { nom: k, categorie: t.category, total: 0, nb: 0 };
+    acc[k].total += Math.abs(t.amount);
+    acc[k].nb += 1;
+    return acc;
+  }, {})).sort((a, b) => b.total - a.total).slice(0, 5);
+
   const periodLabel = selectedPeriod === 'Semaine'
-    ? '7 derniers jours'
+    ? t('Du {a} au {b}', { a: formatDate(isoJour(new Date(dateRef.getTime() - 6 * JOUR_MS))), b: formatDate(isoJour(dateRef)) })
     : selectedPeriod === 'Mois'
-    ? `${MOIS_NOMS[selectedMonth]} ${selectedYear}`
-    : `Année ${selectedYear}`;
+    ? `${t(MOIS_NOMS[selectedMonth])} ${selectedYear}`
+    : t('Année {a}', { a: selectedYear });
 
   if (loading) return (
     <View style={styles.loadingContainer}>
@@ -93,7 +165,7 @@ export default function DashboardScreen() {
 
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Tableau de bord</Text>
+          <Text style={styles.headerTitle}>{t("Tableau de bord")}</Text>
           <TouchableOpacity
             style={styles.datePicker}
             onPress={() => setShowMonthPicker(true)}
@@ -113,7 +185,7 @@ export default function DashboardScreen() {
                 onPress={() => setSelectedPeriod(p)}
               >
                 <Text style={[styles.periodText, selectedPeriod === p && styles.periodTextActive]}>
-                  {p}
+                  {t(p)}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -123,48 +195,59 @@ export default function DashboardScreen() {
         {/* Résumé période */}
         <View style={styles.periodSummary}>
           <Text style={styles.periodSummaryText}>
-            {filteredTransactions.length} transaction(s) sur {periodLabel}
+            {t('{n} opération(s) sur la période', { n: filteredTransactions.length })}
           </Text>
         </View>
 
         {/* KPI */}
         <View style={styles.kpiRow}>
-          <View style={[styles.kpiCard, { borderTopColor: '#FF4757' }]}>
-            <View style={[styles.kpiIconWrap, { backgroundColor: '#FFEBEE' }]}>
+          <View style={[styles.kpiCard, { borderTopColor: bd('#FF4757') }]}>
+            <View style={[styles.kpiIconWrap, { backgroundColor: bg('#FFEBEE') }]}>
               <Ionicons name="arrow-up-outline" size={18} color="#FF4757" />
             </View>
-            <Text style={styles.kpiLabel}>Dépenses</Text>
-            <Text style={[styles.kpiValue, { color: '#C62828' }]} numberOfLines={1} adjustsFontSizeToFit>{formatNombre(totalDepenses, 0)}</Text>
-            <Text style={styles.kpiCurrency}>DT</Text>
+            <Text style={styles.kpiLabel}>{t("Dépenses")}</Text>
+            <Text style={[styles.kpiValue, { color: fg('#C62828') }]} numberOfLines={1} adjustsFontSizeToFit>{formatNombre(totalDepenses, 0)}</Text>
+            <Text style={styles.kpiCurrency}>{t("DT")}</Text>
           </View>
-          <View style={[styles.kpiCard, { borderTopColor: '#00C48C' }]}>
-            <View style={[styles.kpiIconWrap, { backgroundColor: '#E8FBF5' }]}>
+          <View style={[styles.kpiCard, { borderTopColor: bd('#00C48C') }]}>
+            <View style={[styles.kpiIconWrap, { backgroundColor: bg('#E8FBF5') }]}>
               <Ionicons name="arrow-down-outline" size={18} color="#00C48C" />
             </View>
-            <Text style={styles.kpiLabel}>Revenus</Text>
-            <Text style={[styles.kpiValue, { color: '#047857' }]} numberOfLines={1} adjustsFontSizeToFit>{formatNombre(totalRevenus, 0)}</Text>
-            <Text style={styles.kpiCurrency}>DT</Text>
+            <Text style={styles.kpiLabel}>{t("Revenus")}</Text>
+            <Text style={[styles.kpiValue, { color: fg('#047857') }]} numberOfLines={1} adjustsFontSizeToFit>{formatNombre(totalRevenus, 0)}</Text>
+            <Text style={styles.kpiCurrency}>{t("DT")}</Text>
           </View>
-          <View style={[styles.kpiCard, { borderTopColor: '#FF6B00' }]}>
-            <View style={[styles.kpiIconWrap, { backgroundColor: '#FFF4EE' }]}>
+          <View style={[styles.kpiCard, { borderTopColor: bd('#FF6B00') }]}>
+            <View style={[styles.kpiIconWrap, { backgroundColor: bg('#FFF4EE') }]}>
               <Ionicons name="wallet-outline" size={18} color="#FF6B00" />
             </View>
-            <Text style={styles.kpiLabel}>Épargne</Text>
-            <Text style={[styles.kpiValue, { color: '#B84A00' }]}>{tauxEpargne} %</Text>
-            <Text style={styles.kpiCurrency}>du revenu</Text>
+            <Text style={styles.kpiLabel}>{t("Épargne")}</Text>
+            <Text style={[styles.kpiValue, { color: fg('#B84A00') }]}>{totalRevenus > 0 ? `${tauxEpargne} %` : '—'}</Text>
+            <Text style={styles.kpiCurrency}>{t(totalRevenus > 0 ? 'du revenu' : 'aucun revenu')}</Text>
           </View>
         </View>
+
+        {/* Chiffres clés */}
+        {depenses.length > 0 && <StatTiles items={statItems} />}
+
+        {/* Évolution des dépenses */}
+        <ChartCard
+          titre={t(selectedPeriod === 'Année' ? 'Dépenses par mois' : 'Dépenses par jour')}
+          sousTitre={periodLabel}
+        >
+          <SpendingBars data={serie} labelEvery={serie.length > 12 ? 5 : 1} />
+        </ChartCard>
 
         {/* Répartition : barres triées (plus lisibles qu'un camembert) */}
         {sortedCategories.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="bar-chart-outline" size={40} color="#C4C4C4" />
-            <Text style={styles.emptyText}>Aucune dépense sur cette période</Text>
+            <Text style={styles.emptyText}>{t("Aucune dépense sur cette période")}</Text>
           </View>
         ) : (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Répartition des dépenses</Text>
-            <Text style={styles.cardSub}>Du plus gros poste au plus petit</Text>
+            <Text style={styles.cardTitle}>{t("Répartition des dépenses")}</Text>
+            <Text style={styles.cardSub}>{t("Du plus gros poste au plus petit")}</Text>
             {sortedCategories.map(([cat, total]) => {
               const pct = totalDepenses > 0 ? Math.round((total / totalDepenses) * 100) : 0;
               const config = CATEGORY_CONFIG[cat] || CATEGORY_CONFIG['Autres'];
@@ -173,7 +256,7 @@ export default function DashboardScreen() {
                   <CategoryIcon category={cat} size={16} />
                   <View style={styles.catInfo}>
                     <View style={styles.catTopRow}>
-                      <Text style={styles.catName}>{cat}</Text>
+                      <Text style={styles.catName}>{tr(cat)}</Text>
                       <Text style={styles.catAmount}>{formatMontant(total)}</Text>
                     </View>
                     <View style={styles.barBg}>
@@ -190,6 +273,20 @@ export default function DashboardScreen() {
           </View>
         )}
 
+        {/* Principaux marchands */}
+        {marchands.length > 0 && (
+          <ChartCard titre={t("Où part votre argent")} sousTitre={t("Vos 5 principaux marchands")}>
+            <TopMerchants rows={marchands} />
+          </ChartCard>
+        )}
+
+        {/* Budgets du mois */}
+        {selectedPeriod === 'Mois' && budgets.length > 0 && (
+          <ChartCard titre={t("Budgets du mois")} sousTitre={t("Dépensé par rapport au plafond, du plus consommé au moins consommé")}>
+            <BudgetUsage budgets={budgets} />
+          </ChartCard>
+        )}
+
       </ScrollView>
 
       {/* Month Picker Modal */}
@@ -197,7 +294,7 @@ export default function DashboardScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Choisir une période</Text>
+              <Text style={styles.modalTitle}>{t("Choisir une période")}</Text>
               <TouchableOpacity onPress={() => setShowMonthPicker(false)}>
                 <Ionicons name="close" size={24} color="#6B6B6B" />
               </TouchableOpacity>
@@ -233,7 +330,7 @@ export default function DashboardScreen() {
                   }}
                 >
                   <Text style={[styles.monthText, selectedMonth === i && styles.monthTextActive]}>
-                    {m.slice(0, 3)}
+                    {t(m).slice(0, 3)}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -243,7 +340,7 @@ export default function DashboardScreen() {
               style={styles.confirmBtn}
               onPress={() => setShowMonthPicker(false)}
             >
-              <Text style={styles.confirmBtnText}>Confirmer</Text>
+              <Text style={styles.confirmBtnText}>{t("Confirmer")}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -253,7 +350,7 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(StyleSheet.create({
   container:          { flex: 1, backgroundColor: '#FFFFFF' },
   loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
@@ -309,4 +406,4 @@ const styles = StyleSheet.create({
   monthTextActive:    { color: '#FFFFFF' },
   confirmBtn:         { backgroundColor: '#FF6B00', borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   confirmBtnText:     { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
-});
+}));

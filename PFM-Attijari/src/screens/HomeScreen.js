@@ -7,28 +7,21 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Modal,
-  TextInput,
   FlatList,
   Dimensions,
   RefreshControl,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { CATEGORY_CONFIG } from '../constants/categories';
+import { Ionicons } from '../components/Icon';
 import CategoryIcon from '../components/CategoryIcon';
+import AttijariLogo from '../components/AttijariLogo';
 import { api } from '../services/api';
-import { Alert } from '../utils/alert';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorState from '../components/ErrorState';
 import { formatMontant, formatDate } from '../utils/format';
 import { PROFIL, nomComplet } from '../constants/profile';
-
-
+import { themed, bg, fg } from '../constants/theme';
+import { t, tr } from '../i18n';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CATEGORIES = ['Alimentation','Transport','Factures','Abonnements','Santé','Loisirs','Éducation','Revenu','Autres'];
 
 
 const QUICK_ACTIONS = [
@@ -51,18 +44,11 @@ export default function HomeScreen({ navigation }) {
   const [error, setError]               = useState(false);
   const [refreshing, setRefreshing]     = useState(false);
   const [soldeVisible, setSoldeVisible] = useState(false);
-  const [showAddModal, setShowAddModal] = useState(false);
   const [showNotifs, setShowNotifs]     = useState(false);
   const [activeCard, setActiveCard]     = useState(0);
-  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const carouselRef                     = useRef(null);
 
-  const [newTx, setNewTx] = useState({
-    merchant: '', category: 'Alimentation',
-    amount: '', date: new Date().toISOString().split('T')[0],
-    description: '', type: 'depense',
-  });
 
   useEffect(() => { loadData(); }, []);
 
@@ -80,78 +66,6 @@ export default function HomeScreen({ navigation }) {
 
   const onRefresh = () => { setRefreshing(true); loadData(); };
 
-  const handleAddTransaction = async () => {
-
-if (!newTx.merchant || !newTx.amount) {
- return Alert.alert(
-  "Champs requis",
-  "Veuillez remplir tous les champs"
- );
-}
-
-
-const numericAmount=parseFloat(newTx.amount);
-
-
-if(isNaN(numericAmount) || numericAmount<=0){
-
- return Alert.alert(
-  "Montant invalide",
-  "Veuillez saisir un montant valide"
- );
-
-}
-
-
-const maxAmount =
- newTx.type === "depense"
- ? 100000
- : 1000000;
-
-
-if(numericAmount > maxAmount){
-
- return Alert.alert(
-  "Montant trop élevé",
-  `Maximum autorisé : ${formatMontant(maxAmount)}`
- );
-
-}
-
-
-const soldeDisponible =
- stats.totalRevenus - stats.totalDepenses;
-
-
-if(
- newTx.type==="depense" &&
- numericAmount > soldeDisponible
-){
-
-return Alert.alert(
- "Solde insuffisant",
- `Votre solde est de ${formatMontant(soldeDisponible)}`
-);
-
-}
-
-
-    try {
-      const amount = newTx.type === 'depense'
-        ? -numericAmount
-        : numericAmount;
-      await api.createTransaction({
-        merchant: newTx.merchant, category: newTx.category,
-        amount, date: newTx.date, description: newTx.description,
-      });
-      setShowAddModal(false);
-      setNewTx({ merchant: '', category: 'Alimentation', amount: '',
-        date: new Date().toISOString().split('T')[0], description: '', type: 'depense' });
-      loadData();
-      Alert.alert('✅ Succès', 'Transaction ajoutée !');
-    } catch (err) { Alert.alert('Erreur', 'Impossible d\'ajouter'); }
-  };
-
   const solde  = stats ? stats.totalRevenus - stats.totalDepenses : 0;
   const recent = transactions.slice(0, 4);
   const tauxDepense = stats && stats.totalRevenus > 0
@@ -162,7 +76,7 @@ return Alert.alert(
     {
       key: 'compte',
       type: 'DÉPÔTS À VUE EN DINARS',
-      num: `Compte ${PROFIL.compte}`,
+      num: `${t('Compte')} ${PROFIL.compte}`,
       soldeLabel: 'SOLDE DISPONIBLE',
       soldeValue: solde,
       depLabel: 'TOTAL DÉPENSES',
@@ -171,7 +85,7 @@ return Alert.alert(
     {
       key: 'epargne',
       type: 'COMPTE ÉPARGNE',
-      num: 'Compte •••• 4521',
+      num: `${t('Compte')} •••• 4521`,
       soldeLabel: 'SOLDE ÉPARGNE',
       soldeValue: (stats?.totalRevenus || 0) - (stats?.totalDepenses || 0) * 0.8,
       depLabel: 'TAUX RENDEMENT',
@@ -201,19 +115,22 @@ return Alert.alert(
             style={styles.profileBtn}
             onPress={() => navigation.navigate('Main', { screen: 'Profil' })}
             accessibilityRole="button"
-            accessibilityLabel="Ouvrir mon profil"
+            accessibilityLabel={t("Ouvrir mon profil")}
             activeOpacity={0.7}
           >
             <View style={styles.avatar}><Text style={styles.avatarText}>{PROFIL.initiales}</Text></View>
             <View>
-              <Text style={styles.greeting}>Bonjour 👋</Text>
+              <Text style={styles.greeting}>{t("Bonjour 👋")}</Text>
               <Text style={styles.name}>{nomComplet}</Text>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.notifBtn} onPress={() => setShowNotifs(true)}>
-            <Ionicons name="notifications-outline" size={22} color="#0A0A0A" />
-            <View style={styles.notifDot} />
-          </TouchableOpacity>
+          <View style={styles.headerRight}>
+            <AttijariLogo taille={30} />
+            <TouchableOpacity style={styles.notifBtn} onPress={() => setShowNotifs(true)}>
+              <Ionicons name="notifications-outline" size={22} color="#0A0A0A" />
+              <View style={styles.notifDot} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Carousel cartes */}
@@ -231,9 +148,12 @@ return Alert.alert(
           renderItem={({ item }) => (
             <View style={[styles.accountCard, { width: SCREEN_WIDTH - 32, marginHorizontal: 16 }]}>
               <View style={styles.accountTop}>
-                <View>
-                  <Text style={styles.accountType}>{item.type}</Text>
-                  <Text style={styles.accountNum}>{item.num}</Text>
+                <View style={styles.accountId}>
+                  <AttijariLogo taille={24} />
+                  <View>
+                    <Text style={styles.accountType}>{t(item.type)}</Text>
+                    <Text style={styles.accountNum}>{item.num}</Text>
+                  </View>
                 </View>
                 <TouchableOpacity onPress={() => setSoldeVisible(!soldeVisible)}>
                   <Ionicons
@@ -245,17 +165,17 @@ return Alert.alert(
               <View style={styles.divider} />
               <View style={styles.balancesRow}>
                 <View style={styles.balanceItem}>
-                  <Text style={styles.balanceLabel}>{item.soldeLabel}</Text>
+                  <Text style={styles.balanceLabel}>{t(item.soldeLabel)}</Text>
                   {soldeVisible
                     ? <Text style={styles.balanceValue}>
-                        {formatMontant(item.soldeValue, { devise: false })} <Text style={styles.balanceTND}>DT</Text>
+                        {formatMontant(item.soldeValue, { devise: false })} <Text style={styles.balanceTND}>{t("DT")}</Text>
                       </Text>
                     : <Text style={styles.balanceDots}>• • • • • •</Text>
                   }
                 </View>
                 <View style={styles.balanceSep} />
                 <View style={styles.balanceItem}>
-                  <Text style={styles.balanceLabel}>{item.depLabel}</Text>
+                  <Text style={styles.balanceLabel}>{t(item.depLabel)}</Text>
                   {soldeVisible
                     ? <Text style={styles.balanceValue}>
                         {item.isEpargne ? `${item.depValue}%` : formatMontant(item.depValue)}
@@ -289,19 +209,19 @@ return Alert.alert(
         {/* Taux dépense */}
         <View style={styles.spendingCard}>
           <View style={styles.spendingHeader}>
-            <Text style={styles.spendingTitle}>Taux de dépense ce mois</Text>
+            <Text style={styles.spendingTitle}>{t("Taux de dépense ce mois")}</Text>
             <Text style={[styles.spendingPct, {
-              color: tauxDepense > 80 ? '#C62828' : tauxDepense > 60 ? '#9A5B00' : '#047857'
+              color: tauxDepense > 80 ? fg('#C62828') : tauxDepense > 60 ? fg('#9A5B00') : fg('#047857')
             }]}>{tauxDepense}%</Text>
           </View>
           <View style={styles.spendingTrack}>
             <View style={[styles.spendingFill, {
               width: `${Math.min(tauxDepense, 100)}%`,
-              backgroundColor: tauxDepense > 80 ? '#FF4757' : tauxDepense > 60 ? '#FFA502' : '#00C48C'
+              backgroundColor: tauxDepense > 80 ? bg('#FF4757') : tauxDepense > 60 ? bg('#FFA502') : bg('#00C48C')
             }]} />
           </View>
           <Text style={styles.spendingHint}>
-            {tauxDepense > 80 ? '⚠️ Budget serré' : tauxDepense > 60 ? '📊 À surveiller' : '✅ Bien maîtrisé'}
+            {t(tauxDepense > 80 ? '⚠️ Budget serré' : tauxDepense > 60 ? '📊 À surveiller' : '✅ Bien maîtrisé')}
           </Text>
         </View>
 
@@ -318,7 +238,7 @@ return Alert.alert(
               <View style={styles.actionIcon}>
                 <Ionicons name={a.icon} size={22} color="#FF6B00" />
               </View>
-              <Text style={styles.actionLabel}>{a.label}</Text>
+              <Text style={styles.actionLabel}>{t(a.label)}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -326,9 +246,9 @@ return Alert.alert(
         {/* Transactions récentes */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Récentes</Text>
+            <Text style={styles.sectionTitle}>{t("Récentes")}</Text>
             <TouchableOpacity onPress={() => navigation.navigate('Main', { screen: 'Transactions', params: { filtre: 'Tous' } })}>
-              <Text style={styles.seeAll}>Voir tout</Text>
+              <Text style={styles.seeAll}>{t("Voir tout")}</Text>
             </TouchableOpacity>
           </View>
           {recent.map(item => (
@@ -336,7 +256,7 @@ return Alert.alert(
               <CategoryIcon category={item.category} size={16} />
               <View style={styles.txInfo}>
                 <Text style={styles.txMerchant}>{item.merchant}</Text>
-                <Text style={styles.txMeta}>{item.category} • {formatDate(item.date)}</Text>
+                <Text style={styles.txMeta}>{tr(item.category)} • {formatDate(item.date)}</Text>
               </View>
               <Text style={[styles.txAmount, item.amount < 0 ? styles.txExpense : styles.txIncome]}>
                 {formatMontant(item.amount, { signe: true })}
@@ -347,9 +267,16 @@ return Alert.alert(
 
       </ScrollView>
 
-      {/* FAB */}
-      <TouchableOpacity style={styles.fab} onPress={() => setShowAddModal(true)} activeOpacity={0.9}>
-        <Ionicons name="add" size={26} color="#fff" />
+      {/* Bouton flottant : assistant Attijari AI */}
+      <TouchableOpacity
+        style={styles.aiFab}
+        onPress={() => navigation.navigate('Chat')}
+        activeOpacity={0.9}
+        accessibilityRole="button"
+        accessibilityLabel={t("Ouvrir l'assistant Attijari AI")}
+      >
+        <Ionicons name="sparkles" size={24} color="#fff" />
+        <View style={styles.aiFabBadge}><Text style={styles.aiFabBadgeText}>{t("AI")}</Text></View>
       </TouchableOpacity>
 
       {/* Modal Notifications */}
@@ -358,7 +285,7 @@ return Alert.alert(
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Notifications</Text>
+              <Text style={styles.modalTitle}>{t("Notifications")}</Text>
               <TouchableOpacity onPress={() => setShowNotifs(false)}>
                 <Ionicons name="close" size={24} color="#6B6B6B" />
               </TouchableOpacity>
@@ -369,9 +296,9 @@ return Alert.alert(
                   <Ionicons name={n.icon} size={20} color={n.color} />
                 </View>
                 <View style={styles.notifContent}>
-                  <Text style={styles.notifTitle}>{n.title}</Text>
-                  <Text style={styles.notifMsg}>{n.message}</Text>
-                  <Text style={styles.notifTime}>{n.time}</Text>
+                  <Text style={styles.notifTitle}>{t(n.title)}</Text>
+                  <Text style={styles.notifMsg}>{t(n.message)}</Text>
+                  <Text style={styles.notifTime}>{t(n.time)}</Text>
                 </View>
               </View>
             ))}
@@ -379,196 +306,18 @@ return Alert.alert(
         </View>
       </Modal>
 
-      {/* Modal Ajouter Transaction */}
-      <Modal 
-  visible={showAddModal}
-  transparent
-  animationType="slide"
-  onRequestClose={() => {
-    Keyboard.dismiss();
-    setShowAddModal(false);
-  }}
->
-
-<KeyboardAvoidingView
-  behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-  style={{flex:1}}
->
-
-<TouchableOpacity
-  style={styles.modalOverlay}
-  activeOpacity={1}
-  onPress={Keyboard.dismiss}
->
-
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHandle} />
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Nouvelle transaction</Text>
-              <TouchableOpacity onPress={() => setShowAddModal(false)}>
-                <Ionicons name="close" size={24} color="#6B6B6B" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.typeToggle}>
-              <TouchableOpacity
-                style={[styles.typeBtn, newTx.type === 'depense' && styles.typeBtnDanger]}
-                onPress={() => setNewTx({ ...newTx, type: 'depense' })}
-              >
-                <Ionicons name="arrow-up-outline" size={14} color={newTx.type === 'depense' ? '#fff' : '#999'} />
-                <Text style={[styles.typeBtnText, newTx.type === 'depense' && { color: '#fff' }]}>Dépense</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.typeBtn, newTx.type === 'revenu' && styles.typeBtnSuccess]}
-                onPress={() => setNewTx({ ...newTx, type: 'revenu', category: 'Revenu' })}
-              >
-                <Ionicons name="arrow-down-outline" size={14} color={newTx.type === 'revenu' ? '#fff' : '#999'} />
-                <Text style={[styles.typeBtnText, newTx.type === 'revenu' && { color: '#fff' }]}>Revenu</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.amountInput}>
-              <Text style={styles.amountCurrency}>DT</Text>
-              <TextInput
-  style={styles.amountField}
-  placeholder="0.000"
-  keyboardType="decimal-pad"
-  returnKeyType="next"
-  blurOnSubmit={false}
-  value={newTx.amount}
-
-  onSubmitEditing={() => {
-    Keyboard.dismiss();
-  }}
-
-  onChangeText={(value)=>{
-
-    let clean = value.replace(/[^0-9.]/g,'');
-
-
-    if((clean.match(/\./g)||[]).length > 1){
-      return;
-    }
-
-
-    if(clean.includes('.')){
-
-      const decimals = clean.split('.')[1];
-
-      if(decimals.length > 3){
-        clean = clean.slice(0,-1);
-      }
-
-    }
-
-
-    setNewTx({
-      ...newTx,
-      amount:clean
-    });
-
-  }}
-/>
-            </View>
-
-            <Text style={styles.fieldLabel}>Marchand</Text>
-            <TextInput
- style={styles.field}
- placeholder="Ex: Monoprix, STEG..."
-
- returnKeyType="next"
- blurOnSubmit={false}
-
- onSubmitEditing={()=>{
-   Keyboard.dismiss();
- }}
-
- value={newTx.merchant}
-
- onChangeText={async v=>{
-                setNewTx({ ...newTx, merchant: v });
-                if (v.length > 3 && newTx.type === 'depense') {
-                  try {
-                    const result = await api.predictCategory(v);
-                    if (result?.confidence > 60) {
-                      setNewTx(prev => ({ ...prev, merchant: v, category: result.category }));
-                    }
-                  } catch (e) {}
-                }
-              }}
-            />
-
-            {newTx.type === 'depense' && (
-              <>
-                <Text style={styles.fieldLabel}>Catégorie <Text style={styles.autoTag}>auto</Text></Text>
-                <ScrollView 
-                  horizontal 
-                  showsHorizontalScrollIndicator={false} 
-                  style={styles.chips}
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {CATEGORIES.filter(c => c !== 'Revenu').map(cat => (
-                    <TouchableOpacity
-                      key={cat}
-                      style={[styles.chip, newTx.category === cat && styles.chipActive]}
-                      onPress={() => setNewTx({ ...newTx, category: cat })}
-                    >
-                      <Text style={[styles.chipText, newTx.category === cat && styles.chipTextActive]}>
-                        {cat}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </>
-            )}
-
-            <Text style={styles.fieldLabel}>Date</Text>
-            <TouchableOpacity
-              style={[styles.field, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
-              onPress={() => setShowDatePicker(true)}
-            >
-              <Text style={{ fontSize: 15, color: '#0A0A0A' }}>{formatDate(newTx.date, { annee: true })}</Text>
-              <Ionicons name="calendar-outline" size={18} color="#FF6B00" />
-            </TouchableOpacity>
-
-            {showDatePicker && (
-              <DateTimePicker
-                value={new Date(newTx.date)}
-                mode="date"
-                display="default"
-                onChange={(event, date) => {
-                  setShowDatePicker(false);
-                  if (date) {
-                    setNewTx({ ...newTx, date: date.toISOString().split('T')[0] });
-                  }
-                }}
-              />
-            )}
-
-            <TouchableOpacity 
- style={styles.submitBtn} 
- onPress={()=>{
-   Keyboard.dismiss();
-   handleAddTransaction();
- }}>
-              <Text style={styles.submitBtnText}>Ajouter la transaction</Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-
-</KeyboardAvoidingView>
-
-</Modal>
 
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(StyleSheet.create({
   container:          { flex: 1, backgroundColor: '#FFFFFF' },
   loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
   header:             { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16 },
+  headerRight:        { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  accountId:          { flexDirection: 'row', alignItems: 'center', gap: 10 },
   profileBtn:         { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar:             { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center' },
   avatarText:         { color: '#fff', fontSize: 16, fontWeight: '700' },
@@ -608,7 +357,11 @@ const styles = StyleSheet.create({
   actionIcon:         { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFF4EE', alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
   actionLabel:        { fontSize: 12, color: '#3D3D3D', fontWeight: '500' },
 
-  section:            { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 110 },
+  section:            { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 96 },
+
+  aiFab:              { position: 'absolute', bottom: 24, right: 20, width: 58, height: 58, borderRadius: 29, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#FF6B00', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  aiFabBadge:         { position: 'absolute', top: -2, right: -2, backgroundColor: '#0A0A0A', borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1, borderWidth: 2, borderColor: '#fff' },
+  aiFabBadgeText:     { color: '#fff', fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   sectionHeader:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   sectionTitle:       { fontSize: 16, fontWeight: '700', color: '#0A0A0A' },
   seeAll:             { fontSize: 13, color: '#B84A00', fontWeight: '600' },
@@ -621,7 +374,6 @@ const styles = StyleSheet.create({
   txExpense:          { color: '#C62828' },
   txIncome:           { color: '#047857' },
 
-  fab:                { position: 'absolute', bottom: 28, right: 20, width: 50, height: 50, borderRadius: 25, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center', elevation: 6 },
 
   modalOverlay:       { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   modalSheet:         { backgroundColor: '#fff', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 44, maxHeight: '90%' },
@@ -636,27 +388,4 @@ const styles = StyleSheet.create({
   notifTitle:         { fontSize: 13, fontWeight: '700', color: '#0A0A0A', marginBottom: 3 },
   notifMsg:           { fontSize: 12, color: '#666', lineHeight: 17, marginBottom: 4 },
   notifTime:          { fontSize: 11, color: '#6B6B6B' },
-
-  typeToggle:         { flexDirection: 'row', backgroundColor: '#F8F8F8', borderRadius: 12, padding: 4, marginBottom: 16, gap: 4 },
-  typeBtn:            { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10 },
-  typeBtnDanger:      { backgroundColor: '#FF4757' },
-  typeBtnSuccess:     { backgroundColor: '#00C48C' },
-  typeBtnText:        { fontSize: 14, fontWeight: '600', color: '#6B6B6B' },
-
-  amountInput:        { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8F8F8', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 14, gap: 8 },
-  amountCurrency:     { fontSize: 16, fontWeight: '600', color: '#6B6B6B' },
-  amountField:        { flex: 1, fontSize: 26, fontWeight: '700', color: '#0A0A0A' },
-
-  fieldLabel:         { fontSize: 11, fontWeight: '600', color: '#6B6B6B', marginBottom: 8, marginTop: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
-  autoTag:            { fontSize: 10, color: '#B84A00', fontWeight: '700', backgroundColor: '#FFF4EE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-  field:              { backgroundColor: '#F8F8F8', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#0A0A0A', marginBottom: 12, borderWidth: 1, borderColor: '#F0F0F0' },
-
-  chips:              { marginBottom: 12 },
-  chip:               { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: '#F8F8F8', marginRight: 8, borderWidth: 1, borderColor: '#F0F0F0' },
-  chipActive:         { backgroundColor: '#FF6B00', borderColor: '#FF6B00' },
-  chipText:           { fontSize: 13, fontWeight: '500', color: '#6B6B6B' },
-  chipTextActive:     { color: '#fff' },
-
-  submitBtn:          { backgroundColor: '#FF6B00', borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 6 },
-  submitBtnText:      { fontSize: 16, fontWeight: '700', color: '#fff' },
-});
+}));

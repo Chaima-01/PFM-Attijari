@@ -1,0 +1,71 @@
+# Vérifications automatiques à chaque push et pull request :
+# build web de l'app Expo, tests du service IA, build et tests du backend Spring Boot.
+name: CI
+
+on:
+  push:
+    branches: [main, deploy-vercel]
+  pull_request:
+
+jobs:
+  frontend:
+    name: App Expo (build web)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PFM-Attijari
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: PFM-Attijari/package-lock.json
+      - run: npm ci
+      - run: npx expo export --platform web --output-dir dist
+        env:
+          EXPO_PUBLIC_API_BASE_URL: /
+
+  ia:
+    name: Service IA (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      # Versions figées de requirements.txt : le modèle .pkl versionné est entraîné avec elles.
+      - run: pip install -r requirements.txt python-dotenv uvicorn pytest httpx
+      - run: pytest
+        working-directory: pfm-ai
+
+  backend:
+    name: Backend Spring Boot (Maven)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: pfm_attijari
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: pfm-backend
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/pfm_attijari
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: ./mvnw -B verify

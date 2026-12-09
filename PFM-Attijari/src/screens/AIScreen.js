@@ -3,10 +3,12 @@ import {
   View, Text, StyleSheet, SafeAreaView,
   ScrollView, TouchableOpacity, ActivityIndicator
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { api } from '../services/api';
 import { formatMontant, formatDate } from '../utils/format';
 
+import { themed, bg, fg } from '../constants/theme';
+import { t, tr } from '../i18n';
 export default function AIScreen({ navigation }) {
   const [score, setScore]             = useState(null);
   const [solde, setSolde]             = useState(null);
@@ -48,7 +50,7 @@ export default function AIScreen({ navigation }) {
   if (loading) return (
     <View style={styles.loadingContainer}>
       <ActivityIndicator size="large" color="#FF6B00" />
-      <Text style={styles.loadingText}>Analyse en cours...</Text>
+      <Text style={styles.loadingText}>{t("Analyse en cours...")}</Text>
     </View>
   );
 
@@ -64,11 +66,11 @@ export default function AIScreen({ navigation }) {
             style={styles.backBtn}
             onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')}
             accessibilityRole="button"
-            accessibilityLabel="Retour"
+            accessibilityLabel={t("Retour")}
           >
             <Ionicons name="arrow-back" size={22} color="#0A0A0A" />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { flex: 1, marginLeft: 12 }]}>Intelligence Financière</Text>
+          <Text style={[styles.headerTitle, { flex: 1, marginLeft: 12 }]}>{t("Intelligence Financière")}</Text>
           <TouchableOpacity style={styles.refreshBtn} onPress={loadData}>
             <Ionicons name="refresh-outline" size={18} color="#FF6B00" />
           </TouchableOpacity>
@@ -79,8 +81,8 @@ export default function AIScreen({ navigation }) {
           <View style={styles.scoreCard}>
             <View style={styles.scoreTop}>
               <View>
-                <Text style={styles.scoreLabel}>SCORE FINANCIER</Text>
-                <Text style={styles.scoreNiveau}>{score.niveau}</Text>
+                <Text style={styles.scoreLabel}>{t("SCORE FINANCIER")}</Text>
+                <Text style={styles.scoreNiveau}>{tr(score.niveau)}</Text>
               </View>
               <View style={[styles.scoreCircle, { borderColor: scoreColor }]}>
                 <Text style={[styles.scoreValue, { color: scoreColor }]}>{score.score}</Text>
@@ -99,7 +101,7 @@ export default function AIScreen({ navigation }) {
             {/* Détails score */}
             {score.details?.map((d, i) => (
               <View key={i} style={styles.scoreDetail}>
-                <Text style={styles.scoreDetailLabel}>{d.critere}</Text>
+                <Text style={styles.scoreDetailLabel}>{tr(d.critere)}</Text>
                 <View style={styles.scoreDetailRight}>
                   <Text style={styles.scoreDetailPts}>{d.points}/{d.max}</Text>
                   <View style={styles.scoreDetailTrack}>
@@ -115,9 +117,9 @@ export default function AIScreen({ navigation }) {
             {/* Conseils */}
             {score.conseils?.length > 0 && (
               <View style={styles.conseilsBox}>
-                <Text style={styles.conseilsTitle}>💡 Conseils pour améliorer votre score</Text>
+                <Text style={styles.conseilsTitle}>{t("💡 Conseils pour améliorer votre score")}</Text>
                 {score.conseils.map((c, i) => (
-                  <Text key={i} style={styles.conseilText}>• {c}</Text>
+                  <Text key={i} style={styles.conseilText}>• {tr(c)}</Text>
                 ))}
               </View>
             )}
@@ -127,26 +129,26 @@ export default function AIScreen({ navigation }) {
         {/* Prévision de solde */}
         {solde && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Prévision de solde</Text>
+            <Text style={styles.sectionTitle}>{t("Prévision de solde")}</Text>
             <View style={styles.soldeCard}>
               <View style={styles.soldeRow}>
                 <View style={styles.soldeItem}>
-                  <Text style={styles.soldeLabel}>Solde actuel</Text>
+                  <Text style={styles.soldeLabel}>{t("Solde actuel")}</Text>
                   <Text style={styles.soldeValue}>{formatMontant(solde.solde_actuel, { devise: false })}</Text>
-                  <Text style={styles.soldeCurrency}>DT</Text>
+                  <Text style={styles.soldeCurrency}>{t("DT")}</Text>
                 </View>
                 <Ionicons name="arrow-forward" size={20} color="#6B6B6B" />
                 <View style={styles.soldeItem}>
-                  <Text style={styles.soldeLabel}>Dans 30 jours</Text>
+                  <Text style={styles.soldeLabel}>{t("Dans 30 jours")}</Text>
                   <Text style={[styles.soldeValue, {
-                    color: solde.solde_prevu_30j > solde.solde_actuel ? '#047857' : '#C62828'
+                    color: solde.solde_prevu_30j > solde.solde_actuel ? fg('#047857') : fg('#C62828')
                   }]}>{formatMontant(solde.solde_prevu_30j, { devise: false })}</Text>
-                  <Text style={styles.soldeCurrency}>DT</Text>
+                  <Text style={styles.soldeCurrency}>{t("DT")}</Text>
                 </View>
               </View>
 
               <View style={[styles.tendanceBadge, {
-                backgroundColor: solde.tendance_generale === 'positive' ? '#E8FBF5' : '#FFEBEE'
+                backgroundColor: solde.tendance_generale === 'positive' ? bg('#E8FBF5') : bg('#FFEBEE')
               }]}>
                 <Ionicons
                   name={solde.tendance_generale === 'positive' ? 'trending-up' : 'trending-down'}
@@ -154,19 +156,19 @@ export default function AIScreen({ navigation }) {
                   color={solde.tendance_generale === 'positive' ? '#00C48C' : '#FF4757'}
                 />
                 <Text style={[styles.tendanceText, {
-                  color: solde.tendance_generale === 'positive' ? '#047857' : '#C62828'
+                  color: solde.tendance_generale === 'positive' ? fg('#047857') : fg('#C62828')
                 }]}>
-                  Tendance {solde.tendance_generale === 'positive' ? 'positive' : 'négative'} — {' '}
-                  Variation prévue : {formatMontant(solde.variation_prevue, { signe: true })}
+                  {t(solde.tendance_generale === 'positive' ? 'Tendance positive' : 'Tendance négative')} — {' '}
+                  {t('Variation prévue : {m}', { m: formatMontant(solde.variation_prevue, { signe: true }) })}
                 </Text>
               </View>
 
               {/* Points de prévision */}
               {solde.predictions?.map((p, i) => (
                 <View key={i} style={styles.predRow}>
-                  <Text style={styles.predDate}>Dans {p.jour} jours ({formatDate(p.date)})</Text>
+                  <Text style={styles.predDate}>{t('Dans {n} jours ({d})', { n: p.jour, d: formatDate(p.date) })}</Text>
                   <Text style={[styles.predValue, {
-                    color: p.solde_prevu > solde.solde_actuel ? '#047857' : '#C62828'
+                    color: p.solde_prevu > solde.solde_actuel ? fg('#047857') : fg('#C62828')
                   }]}>{formatMontant(p.solde_prevu)}</Text>
                 </View>
               ))}
@@ -177,12 +179,12 @@ export default function AIScreen({ navigation }) {
         {/* Recommandations IA */}
         {recommandations?.recommandations && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recommandations IA</Text>
+            <Text style={styles.sectionTitle}>{t("Recommandations IA")}</Text>
             {recommandations.recommandations.map((r, i) => (
               <View key={i} style={styles.recoCard}>
                 <View style={styles.recoLeft}>
                   <View style={[styles.recoIconWrap, {
-                    backgroundColor: r.impact === 'élevé' ? '#FFEBEE' : r.impact === 'moyen' ? '#FFF4EE' : '#E8FBF5'
+                    backgroundColor: r.impact === 'élevé' ? bg('#FFEBEE') : r.impact === 'moyen' ? bg('#FFF4EE') : bg('#E8FBF5')
                   }]}>
                     <Ionicons
                       name={r.icone || 'bulb-outline'}
@@ -193,16 +195,16 @@ export default function AIScreen({ navigation }) {
                 </View>
                 <View style={styles.recoContent}>
                   <View style={styles.recoHeader}>
-                    <Text style={styles.recoTitre}>{r.titre}</Text>
+                    <Text style={styles.recoTitre}>{tr(r.titre)}</Text>
                     <View style={[styles.impactBadge, {
-                      backgroundColor: r.impact === 'élevé' ? '#FFEBEE' : r.impact === 'moyen' ? '#FFF4EE' : '#E8FBF5'
+                      backgroundColor: r.impact === 'élevé' ? bg('#FFEBEE') : r.impact === 'moyen' ? bg('#FFF4EE') : bg('#E8FBF5')
                     }]}>
                       <Text style={[styles.impactText, {
-                        color: r.impact === 'élevé' ? '#FF4757' : r.impact === 'moyen' ? '#FF6B00' : '#00C48C'
-                      }]}>{r.impact}</Text>
+                        color: r.impact === 'élevé' ? fg('#FF4757') : r.impact === 'moyen' ? fg('#FF6B00') : fg('#00C48C')
+                      }]}>{tr(r.impact)}</Text>
                     </View>
                   </View>
-                  <Text style={styles.recoDesc}>{r.description}</Text>
+                  <Text style={styles.recoDesc}>{tr(r.description)}</Text>
                 </View>
               </View>
             ))}
@@ -219,8 +221,8 @@ export default function AIScreen({ navigation }) {
               <Ionicons name="chatbubble-ellipses" size={22} color="#fff" />
             </View>
             <View>
-              <Text style={styles.chatBtnTitle}>Assistant Financier IA</Text>
-              <Text style={styles.chatBtnSub}>Posez vos questions financières</Text>
+              <Text style={styles.chatBtnTitle}>{t("Assistant Financier IA")}</Text>
+              <Text style={styles.chatBtnSub}>{t("Posez vos questions financières")}</Text>
             </View>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#FF6B00" />
@@ -231,7 +233,7 @@ export default function AIScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(StyleSheet.create({
   container:          { flex: 1, backgroundColor: '#FFFFFF' },
   loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center' },
   loadingText:        { marginTop: 12, color: '#6B6B6B', fontSize: 14 },
@@ -295,4 +297,4 @@ const styles = StyleSheet.create({
   chatBtnIcon:        { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FF6B00', alignItems: 'center', justifyContent: 'center' },
   chatBtnTitle:       { fontSize: 15, fontWeight: '700', color: '#0A0A0A', marginBottom: 2 },
   chatBtnSub:         { fontSize: 12, color: '#6B6B6B' },
-});
+}));
