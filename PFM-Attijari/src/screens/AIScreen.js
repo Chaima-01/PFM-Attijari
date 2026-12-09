@@ -60,7 +60,15 @@ export default function AIScreen({ navigation }) {
 
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Intelligence Financière</Text>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')}
+            accessibilityRole="button"
+            accessibilityLabel="Retour"
+          >
+            <Ionicons name="arrow-back" size={22} color="#0A0A0A" />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { flex: 1, marginLeft: 12 }]}>Intelligence Financière</Text>
           <TouchableOpacity style={styles.refreshBtn} onPress={loadData}>
             <Ionicons name="refresh-outline" size={18} color="#FF6B00" />
           </TouchableOpacity>
@@ -229,6 +237,7 @@ const styles = StyleSheet.create({
   loadingText:        { marginTop: 12, color: '#6B6B6B', fontSize: 14 },
 
   header:             { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  backBtn:            { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
   headerTitle:        { fontSize: 22, fontWeight: '700', color: '#0A0A0A' },
   refreshBtn:         { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFF4EE', alignItems: 'center', justifyContent: 'center' },
 

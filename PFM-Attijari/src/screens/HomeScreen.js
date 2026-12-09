@@ -32,10 +32,10 @@ const CATEGORIES = ['Alimentation','Transport','Factures','Abonnements','Santé'
 
 
 const QUICK_ACTIONS = [
-  { icon: 'swap-horizontal-outline', label: 'Virement',    screen: 'Transactions' },
-  { icon: 'receipt-outline',         label: 'Factures',    screen: 'Budget' },
-  { icon: 'wallet-outline',          label: 'Budget',      screen: 'Budget' },
-  { icon: 'sparkles-outline',        label: 'Mon IA',      screen: 'IA' },
+  { icon: 'swap-horizontal-outline', label: 'Virement', go: nav => nav.navigate('Main', { screen: 'Transactions', params: { filtre: 'Tous' } }) },
+  { icon: 'flash-outline',           label: 'Factures', go: nav => nav.navigate('Main', { screen: 'Transactions', params: { filtre: 'Factures' } }) },
+  { icon: 'wallet-outline',          label: 'Budget',   go: nav => nav.navigate('Main', { screen: 'Budget' }) },
+  { icon: 'sparkles-outline',        label: 'Mon IA',   go: nav => nav.navigate('IA') },
 ];
 
 const NOTIFICATIONS = [
@@ -199,7 +199,7 @@ return Alert.alert(
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.profileBtn}
-            onPress={() => navigation.navigate('Profil')}
+            onPress={() => navigation.navigate('Main', { screen: 'Profil' })}
             accessibilityRole="button"
             accessibilityLabel="Ouvrir mon profil"
             activeOpacity={0.7}
@@ -312,7 +312,8 @@ return Alert.alert(
               key={i}
               style={styles.actionItem}
               activeOpacity={0.7}
-              onPress={() => navigation.navigate(a.screen)}
+              onPress={() => a.go(navigation)}
+              accessibilityRole="button"
             >
               <View style={styles.actionIcon}>
                 <Ionicons name={a.icon} size={22} color="#FF6B00" />
@@ -326,7 +327,7 @@ return Alert.alert(
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Récentes</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Transactions')}>
+            <TouchableOpacity onPress={() => navigation.navigate('Main', { screen: 'Transactions', params: { filtre: 'Tous' } })}>
               <Text style={styles.seeAll}>Voir tout</Text>
             </TouchableOpacity>
           </View>

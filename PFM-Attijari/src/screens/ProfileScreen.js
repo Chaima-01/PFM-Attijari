@@ -68,16 +68,7 @@ export default function ProfileScreen({ navigation }) {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* En-tête */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel="Retour"
-        >
-          <Ionicons name="arrow-back" size={22} color={THEME.textH1} />
-        </TouchableOpacity>
         <Text style={styles.headerTitre}>Mon profil</Text>
-        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
@@ -121,6 +112,8 @@ export default function ProfileScreen({ navigation }) {
           <Ligne icon="trophy-outline"  label="Défis & récompenses"
                  value={gamif ? `${gamif.defisCompletes ?? 0} défi(s) complété(s) · ${gamif.badgesObtenus ?? 0} badge(s)` : undefined}
                  onPress={() => navigation.navigate('Gamification')} />
+          <Ligne icon="sparkles-outline" label="Intelligence financière" value="Score, prévision de solde, conseils"
+                 onPress={() => navigation.navigate('IA')} />
           <Ligne icon="wallet-outline"  label="Budgets & objectifs" onPress={() => navigation.navigate('Main', { screen: 'Budget' })} />
           <Ligne icon="chatbubbles-outline" label="Assistant financier IA" onPress={() => navigation.navigate('Chat')} last />
         </Section>
@@ -182,9 +175,9 @@ export default function ProfileScreen({ navigation }) {
 const styles = StyleSheet.create({
   container:   { flex: 1, backgroundColor: THEME.surface },
 
-  header:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: THEME.surface },
+  header:      { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, backgroundColor: THEME.surface },
   backBtn:     { width: 40, height: 40, borderRadius: 20, backgroundColor: THEME.background, alignItems: 'center', justifyContent: 'center' },
-  headerTitre: { fontSize: 18, fontWeight: '700', color: THEME.textH1 },
+  headerTitre: { fontSize: 22, fontWeight: '700', color: THEME.textH1 },
 
   hero:        { backgroundColor: THEME.dark, marginHorizontal: 16, borderRadius: 20, padding: 20, alignItems: 'center' },
   avatar:      { width: 72, height: 72, borderRadius: 36, backgroundColor: THEME.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 12, borderWidth: 3, borderColor: 'rgba(255,255,255,0.15)' },
