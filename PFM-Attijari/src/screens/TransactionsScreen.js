@@ -12,7 +12,7 @@ import { formatMontant, formatDate } from '../utils/format';
 
 const FILTERS = ['Tous', 'Alimentation', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Revenu'];
 
-export default function TransactionsScreen() {
+export default function TransactionsScreen({ route }) {
   const [search, setSearch]             = useState('');
   const [activeFilter, setActiveFilter] = useState('Tous');
   const [transactions, setTransactions] = useState([]);
@@ -20,6 +20,12 @@ export default function TransactionsScreen() {
   const [error, setError]               = useState(false);
 
   useEffect(() => { loadData(); }, []);
+
+  // Filtre demandé par un raccourci de l'Accueil (ex. bouton « Factures »).
+  const filtreDemande = route?.params?.filtre;
+  useEffect(() => {
+    if (filtreDemande && FILTERS.includes(filtreDemande)) setActiveFilter(filtreDemande);
+  }, [filtreDemande]);
 
   const loadData = async () => {
     try {
@@ -71,7 +77,7 @@ export default function TransactionsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Transactions</Text>
+          <Text style={styles.headerTitle}>Opérations</Text>
           <Text style={styles.headerSub}>{filtered.length} opération(s)</Text>
         </View>
         <TouchableOpacity style={styles.filterIconBtn}>

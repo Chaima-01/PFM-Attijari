@@ -28,12 +28,12 @@ const linking = {
           Dashboard: 'analyses',
           Transactions: 'transactions',
           Budget: 'budget',
-          IA: 'ia',
+          Profil: 'profil',
         },
       },
+      IA: 'ia',
       Chat: 'assistant',
       Gamification: 'defis',
-      Profil: 'profil',
     },
   },
 };
@@ -45,7 +45,7 @@ const TAB_ICONS = {
   Dashboard:    { active: 'bar-chart',         inactive: 'bar-chart-outline' },
   Transactions: { active: 'receipt',           inactive: 'receipt-outline' },
   Budget:       { active: 'wallet',            inactive: 'wallet-outline' },
-  IA:           { active: 'sparkles',          inactive: 'sparkles-outline' },
+  Profil:       { active: 'person-circle',     inactive: 'person-circle-outline' },
 };
 
 function TabNavigator() {
@@ -78,7 +78,7 @@ function TabNavigator() {
       <Tab.Screen name="Dashboard"    component={DashboardScreen} />
       <Tab.Screen name="Transactions" component={TransactionsScreen} />
       <Tab.Screen name="Budget"       component={BudgetScreen} />
-      <Tab.Screen name="IA"           component={AIScreen} />
+      <Tab.Screen name="Profil"       component={ProfileScreen} />
     </Tab.Navigator>
   );
 }
@@ -88,10 +88,9 @@ export default function App() {
     <NavigationContainer linking={linking} documentTitle={{ formatter: () => 'PFM Attijari' }}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Main"          component={TabNavigator} />
-        <Stack.Screen name="Transactions"  component={TransactionsScreen} />
+        <Stack.Screen name="IA"            component={AIScreen} />
         <Stack.Screen name="Chat"          component={ChatScreen} />
         <Stack.Screen name="Gamification"  component={GamificationScreen} />
-        <Stack.Screen name="Profil"        component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
