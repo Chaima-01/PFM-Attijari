@@ -22,6 +22,8 @@ export const CATEGORY_CONFIG = {
   Factures:     { color: '#F57C00', bg: '#FFF3E0', icon: 'flash',         lib: 'Ionicons' },
   Abonnements:  { color: '#8E24AA', bg: '#F3E5F5', icon: 'wifi',          lib: 'Ionicons' },
   Santé:        { color: '#00897B', bg: '#E0F2F1', icon: 'medkit',        lib: 'Ionicons' },
+  Restaurants:  { color: '#D81B60', bg: '#FCE4EC', icon: 'restaurant',    lib: 'Ionicons' },
+  Shopping:     { color: '#6D4C41', bg: '#EFEBE9', icon: 'bag-handle',    lib: 'Ionicons' },
   Loisirs:      { color: '#00ACC1', bg: '#E0F7FA', icon: 'game-controller',lib: 'Ionicons' },
   Éducation:    { color: '#3949AB', bg: '#E8EAF6', icon: 'book',          lib: 'Ionicons' },
   Épargne:      { color: '#43A047', bg: '#E8F5E9', icon: 'wallet',        lib: 'Ionicons' },

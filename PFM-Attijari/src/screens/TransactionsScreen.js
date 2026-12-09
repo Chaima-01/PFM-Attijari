@@ -13,7 +13,7 @@ import { formatMontant, formatDate } from '../utils/format';
 
 import { themed } from '../constants/theme';
 import { t, tr } from '../i18n';
-const FILTERS = ['Tous', 'Alimentation', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Revenu'];
+const FILTERS = ['Tous', 'Alimentation', 'Restaurants', 'Shopping', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Revenu'];
 
 export default function TransactionsScreen({ route }) {
   const [search, setSearch]             = useState('');

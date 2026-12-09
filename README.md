@@ -50,7 +50,7 @@ Projet-Stage/
 │   └── Dockerfile, requirements.txt
 │
 ├── server/  +  api/index.py        # API Python déployée sur Vercel (mêmes routes /api/* que Spring)
-├── infra/supabase/schema.sql       # Tables + données de démo pour la base Supabase
+├── infra/supabase/                 # schema.sql (tables + démo), migration et import des 10 000 clients
 ├── data-analysis/                  # Génération, nettoyage et analyse des données clients
 ├── docs/                           # Architecture, déploiement, présentation du projet
 │

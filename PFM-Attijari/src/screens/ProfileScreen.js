@@ -7,7 +7,8 @@ import { Ionicons } from '../components/Icon';
 import { api } from '../services/api';
 import { Alert } from '../utils/alert';
 import { THEME, themed } from '../constants/theme';
-import { PROFIL, nomComplet } from '../constants/profile';
+import { getProfil } from '../constants/profile';
+import { fermerSession, getMode } from '../auth';
 import { getReglages, setReglages } from '../settings';
 import { t } from '../i18n';
 
@@ -76,6 +77,7 @@ export default function ProfileScreen({ navigation }) {
   const [notifs, setNotifs]       = useState(true);
   const [masquer, setMasquer]     = useState(true);
   const [showLogout, setShowLogout] = useState(false);
+  const PROFIL = getProfil();
 
   useEffect(() => {
     // Les deux appels sont indépendants : si l'un échoue, l'autre s'affiche quand même.
@@ -103,8 +105,8 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.avatar}>
             <Text style={styles.avatarTexte}>{PROFIL.initiales}</Text>
           </View>
-          <Text style={styles.heroNom}>{nomComplet}</Text>
-          <Text style={styles.heroSub}>{t('Client depuis {a}', { a: PROFIL.clientDepuis })} · {t(PROFIL.agence)}</Text>
+          <Text style={styles.heroNom}>{PROFIL.nomComplet}</Text>
+          <Text style={styles.heroSub}>{t('Client depuis {a}', { a: PROFIL.clientDepuis })} · {PROFIL.agence}</Text>
 
           <View style={styles.heroStats}>
             <View style={styles.heroStat}>
@@ -131,7 +133,7 @@ export default function ProfileScreen({ navigation }) {
           <Ligne icon="mail-outline"     label={t("E-mail")}    value={PROFIL.email} />
           <Ligne icon="call-outline"     label={t("Téléphone")} value={PROFIL.telephone} />
           <Ligne icon="card-outline"     label={t("Compte principal")} value={`${t(PROFIL.typeCompte)} · ${PROFIL.compte}`} />
-          <Ligne icon="business-outline" label={t("Agence")}    value={t(PROFIL.agence)} last />
+          <Ligne icon="business-outline" label={t("Agence")}    value={PROFIL.agence} last />
         </Section>
 
         <Section titre={t("Mon activité")}>
@@ -196,7 +198,11 @@ export default function ProfileScreen({ navigation }) {
           <Ionicons name="log-out-outline" size={20} color={THEME.dangerText} />
           <Text style={styles.logoutTexte}>{t("Se déconnecter")}</Text>
         </TouchableOpacity>
-        <Text style={styles.demo}>{t("Profil de démonstration — aucune donnée personnelle réelle.")}</Text>
+        <Text style={styles.demo}>
+          {PROFIL.clientId
+            ? t('Identifiant client : {id}', { id: PROFIL.clientId })
+            : t("Profil de démonstration — aucune donnée personnelle réelle.")}
+        </Text>
       </ScrollView>
 
       {/* Confirmation de déconnexion */}
@@ -214,7 +220,11 @@ export default function ProfileScreen({ navigation }) {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.dialogBtn, styles.dialogConfirmer]}
-                onPress={() => { setShowLogout(false); navigation.navigate('Main', { screen: 'Accueil' }); }}
+                onPress={() => {
+                  setShowLogout(false);
+                  if (getMode() === 'connecte') fermerSession();
+                  else navigation.navigate('Main', { screen: 'Accueil' });
+                }}
               >
                 <Text style={styles.dialogConfirmerTexte}>{t("Se déconnecter")}</Text>
               </TouchableOpacity>

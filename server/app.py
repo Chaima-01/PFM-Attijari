@@ -1,29 +1,32 @@
 """API de l'application PFM, en Python (FastAPI), pour Vercel + Supabase.
 
-Elle remplace le backend Spring Boot (pfm-backend/) avec les mêmes routes /api/* et le
-même format JSON, et appelle directement le code IA de pfm-ai/ (plus d'appel HTTP entre
-les deux services).
+Mêmes routes /api/* et même format JSON que le backend Spring Boot (pfm-backend/), avec en
+plus la connexion des clients : chaque route de données exige un jeton (en-tête
+« Authorization: Bearer <jeton> ») et ne renvoie que les données du client connecté.
+Le code IA de pfm-ai/ est appelé directement (pas d'appel HTTP entre services).
 
 En local : DATABASE_URL=... uvicorn api.index:app --port 8000
 """
+import re
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter, Body, FastAPI, HTTPException
+from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from server import db
+from server import auth, db
 
 # Le code IA existant (pfm-ai/) est réutilisé tel quel
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pfm-ai"))
 from app.services.categorisation import load_model, predict_category  # noqa: E402
 from app.services.prevision import predict_solde                       # noqa: E402
 from app.services.score import calculate_score                         # noqa: E402
-from app.api.chat import ChatRequest, chat as chat_ia                # noqa: E402
+from app.api.chat import ChatRequest, chat as chat_ia                  # noqa: E402
 from app.api.recommandations import RecommandationRequest, get_recommandations  # noqa: E402
 
-app = FastAPI(title="PFM — Attijari Bank", version="2.0.0")
+app = FastAPI(title="PFM — Attijari Bank", version="3.0.0")
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
                    allow_methods=["*"], allow_headers=["*"])
 api = APIRouter(prefix="/api")
@@ -33,12 +36,65 @@ def introuvable(quoi):
     raise HTTPException(status_code=404, detail=f"{quoi} non trouvé")
 
 
+# ══════════════════════════ Connexion ══════════════════════════
+
+def client_connecte(authorization: Annotated[str | None, Header()] = None) -> str:
+    """Identifiant du client lu dans le jeton ; 401 si absent, invalide ou expiré."""
+    jeton = (authorization or "").removeprefix("Bearer ").strip()
+    client_id = auth.lire_jeton(jeton) if jeton else None
+    if not client_id:
+        raise HTTPException(status_code=401, detail="Connexion requise")
+    return client_id
+
+
+Client = Annotated[str, Depends(client_connecte)]
+
+
+@api.post("/auth/login")
+def connexion(corps: dict = Body(...)):
+    identifiant = str(corps.get("identifiant") or "").strip()
+    mot_de_passe = str(corps.get("motDePasse") or "")
+    if not identifiant or not mot_de_passe:
+        raise HTTPException(status_code=400, detail="Identifiant et mot de passe obligatoires")
+    comptes = db.comptes_par_identifiant(identifiant)
+    if len(comptes) > 1:
+        raise HTTPException(status_code=409, detail="Plusieurs comptes utilisent cet e-mail : "
+                                                    "connectez-vous avec votre identifiant client")
+    if not comptes or not auth.verifier_mot_de_passe(mot_de_passe, comptes[0].pop("motDePasse")):
+        raise HTTPException(status_code=401, detail="Identifiant ou mot de passe incorrect")
+    client = comptes[0]
+    return {"token": auth.creer_jeton(client["clientId"]), "client": client}
+
+
+@api.post("/auth/register")
+def inscription(corps: dict = Body(...)):
+    infos = {k: str(corps.get(k) or "").strip() for k in ("prenom", "nom", "email", "telephone", "ville")}
+    mot_de_passe = str(corps.get("motDePasse") or "")
+    if not infos["prenom"] or not infos["nom"] or not infos["email"]:
+        raise HTTPException(status_code=400, detail="Prénom, nom et e-mail obligatoires")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", infos["email"]) or len(infos["email"]) > 255:
+        raise HTTPException(status_code=400, detail="Adresse e-mail invalide")
+    if len(mot_de_passe) < 8:
+        raise HTTPException(status_code=400, detail="Le mot de passe doit contenir au moins 8 caractères")
+    if any(len(infos[k]) > 100 for k in ("prenom", "nom", "telephone", "ville")):
+        raise HTTPException(status_code=400, detail="Champ trop long")
+    if db.comptes_par_identifiant(infos["email"]):
+        raise HTTPException(status_code=409, detail="Un compte existe déjà avec cet e-mail")
+    client = db.creer_client({k: v or None for k, v in infos.items()}, auth.hacher_mot_de_passe(mot_de_passe))
+    return {"token": auth.creer_jeton(client["clientId"]), "client": client}
+
+
+@api.get("/auth/me")
+def moi(client: Client):
+    return db.client_par_id(client) or introuvable("Client")
+
+
 # ══════════════════════════ Transactions ══════════════════════════
 
-def transactions(mois=None):
+def transactions(client, mois=None):
     if mois:
-        return db.lister("transactions", "WHERE date LIKE %s", (f"{mois}%",))
-    return db.lister("transactions")
+        return db.lister("transactions", client, "date LIKE %s", (f"{mois}%",))
+    return db.lister("transactions", client)
 
 
 def total_depenses(txs):
@@ -57,55 +113,56 @@ def depenses_par_categorie(txs):
     return res
 
 
-def dernier_mois():
-    """Mois de la transaction la plus récente (YYYY-MM), sinon le mois courant."""
-    ligne = db.requete("SELECT MAX(date) AS d FROM transactions WHERE LENGTH(date) >= 7")
+def dernier_mois(client):
+    """Mois de l'opération la plus récente du client (YYYY-MM), sinon le mois courant."""
+    ligne = db.requete("SELECT MAX(date) AS d FROM transactions WHERE client_id = %s AND LENGTH(date) >= 7",
+                       (client,))
     return ligne[0]["d"][:7] if ligne and ligne[0]["d"] else date.today().strftime("%Y-%m")
 
 
 @api.get("/transactions")
-def get_transactions():
-    return transactions()
+def get_transactions(client: Client):
+    return transactions(client)
 
 
 @api.get("/transactions/category/{category}")
-def get_par_categorie(category: str):
-    return db.lister("transactions", "WHERE category = %s", (category,))
+def get_par_categorie(category: str, client: Client):
+    return db.lister("transactions", client, "category = %s", (category,))
 
 
 @api.get("/transactions/search")
-def rechercher(merchant: str):
-    return db.lister("transactions", "WHERE merchant ILIKE %s", (f"%{merchant}%",))
+def rechercher(merchant: str, client: Client):
+    return db.lister("transactions", client, "merchant ILIKE %s", (f"%{merchant}%",))
 
 
 @api.get("/transactions/depenses")
-def get_depenses():
-    return db.lister("transactions", "WHERE amount < 0")
+def get_depenses(client: Client):
+    return db.lister("transactions", client, "amount < 0")
 
 
 @api.get("/transactions/revenus")
-def get_revenus():
-    return db.lister("transactions", "WHERE amount > 0")
+def get_revenus(client: Client):
+    return db.lister("transactions", client, "amount > 0")
 
 
 @api.get("/transactions/stats")
-def get_stats(mois: str | None = None):
-    txs = transactions(mois or None)
+def get_stats(client: Client, mois: str | None = None):
+    txs = transactions(client, mois or None)
     stats = {"totalDepenses": total_depenses(txs), "totalRevenus": total_revenus(txs),
              "parCategorie": depenses_par_categorie(txs)}
     return {"mois": mois, **stats} if mois else stats
 
 
 @api.post("/transactions")
-def creer_transaction(transaction: dict = Body(...)):
-    return db.enregistrer("transactions", transaction)
+def creer_transaction(client: Client, transaction: dict = Body(...)):
+    return db.enregistrer("transactions", transaction, client)
 
 
 # ══════════════════════════ Insights ══════════════════════════
 
 @api.get("/insights")
-def get_insights():
-    txs = transactions()
+def get_insights(client: Client):
+    txs = transactions(client)
     depenses, revenus = total_depenses(txs), total_revenus(txs)
     comptes = {}
     for t in txs:
@@ -121,10 +178,10 @@ def get_insights():
 
 # ══════════════════════════ Budgets ══════════════════════════
 
-def budgets_avec_progression(mois):
-    par_cat = depenses_par_categorie(transactions(mois))
+def budgets_avec_progression(client, mois):
+    par_cat = depenses_par_categorie(transactions(client, mois))
     resultat = []
-    for b in db.lister("budgets", "WHERE mois = %s", (mois,)):
+    for b in db.lister("budgets", client, "mois = %s", (mois,)):
         depense = par_cat.get(b["category"], 0.0)
         plafond = b["plafond"] or 0.0
         pct = depense / plafond * 100 if plafond > 0 else (100.0 if depense > 0 else 0.0)
@@ -135,100 +192,100 @@ def budgets_avec_progression(mois):
 
 
 @api.get("/budgets")
-def get_budgets():
-    return db.lister("budgets")
+def get_budgets(client: Client):
+    return db.lister("budgets", client)
 
 
 @api.get("/budgets/progression/{mois}")
-def get_progression(mois: str):
-    return budgets_avec_progression(mois)
+def get_progression(mois: str, client: Client):
+    return budgets_avec_progression(client, mois)
 
 
 @api.post("/budgets")
-def creer_budget(budget: dict = Body(...)):
-    return db.enregistrer("budgets", budget)
+def creer_budget(client: Client, budget: dict = Body(...)):
+    return db.enregistrer("budgets", budget, client)
 
 
 @api.delete("/budgets/{id_}")
-def supprimer_budget(id_: int):
-    db.supprimer("budgets", id_)
+def supprimer_budget(id_: int, client: Client):
+    db.supprimer("budgets", id_, client)
 
 
 # ══════════════════════════ Objectifs ══════════════════════════
 
 @api.get("/objectifs")
-def get_objectifs():
-    return db.lister("objectifs")
+def get_objectifs(client: Client):
+    return db.lister("objectifs", client)
 
 
 @api.post("/objectifs")
-def creer_objectif(objectif: dict = Body(...)):
-    return db.enregistrer("objectifs", objectif)
+def creer_objectif(client: Client, objectif: dict = Body(...)):
+    return db.enregistrer("objectifs", objectif, client)
 
 
 @api.put("/objectifs/{id_}/versement")
-def versement(id_: int, corps: dict = Body(...)):
-    objectif = db.trouver("objectifs", id_) or introuvable("Objectif")
+def versement(id_: int, client: Client, corps: dict = Body(...)):
+    objectif = db.trouver("objectifs", id_, client) or introuvable("Objectif")
     montant = corps.get("montant")
     if not isinstance(montant, (int, float)):
         raise HTTPException(status_code=400, detail="Le champ « montant » (nombre) est obligatoire")
     objectif["montantActuel"] = (objectif["montantActuel"] or 0.0) + montant
-    return db.enregistrer("objectifs", objectif)
+    return db.enregistrer("objectifs", objectif, client)
 
 
 @api.delete("/objectifs/{id_}")
-def supprimer_objectif(id_: int):
-    db.supprimer("objectifs", id_)
+def supprimer_objectif(id_: int, client: Client):
+    db.supprimer("objectifs", id_, client)
 
 
 # ══════════════════════════ Gamification ══════════════════════════
 
-def defis_par_statut(statut):
-    return db.lister("defis", "WHERE statut = %s", (statut,))
+def defis_par_statut(client, statut):
+    return db.lister("defis", client, "statut = %s", (statut,))
 
 
-def badges_obtenus():
-    return db.lister("badges", "WHERE obtenu = TRUE")
+def badges_obtenus(client):
+    return db.lister("badges", client, "obtenu = TRUE")
 
 
 @api.get("/gamification")
-def get_tableau_de_bord():
-    profils = db.lister("profil_joueur")
-    profil = profils[0] if profils else {"id": None, "pointsTotal": 0, "niveau": "BRONZE", "streak": 0,
-                                         "defisCompletes": 0, "badgesObtenus": 0}
-    completes, obtenus = defis_par_statut("COMPLETE"), badges_obtenus()
+def get_tableau_de_bord(client: Client):
+    db.preparer_gamification(client)
+    profil = db.lister("profil_joueur", client)[0]
+    completes, obtenus = defis_par_statut(client, "COMPLETE"), badges_obtenus(client)
     points = sum(d["pointsRecompense"] or 0 for d in completes)
     niveau = "PLATINE" if points >= 1000 else "OR" if points >= 500 else "ARGENT" if points >= 200 else "BRONZE"
     profil.update(pointsTotal=points, niveau=niveau, defisCompletes=len(completes), badgesObtenus=len(obtenus))
-    if profil["id"] is not None:
-        profil = db.enregistrer("profil_joueur", profil)
-    return {"profil": profil, "defis": db.lister("defis"), "badges": db.lister("badges"),
-            "defisEnCours": len(defis_par_statut("EN_COURS")), "defisCompletes": len(completes),
+    profil = db.enregistrer("profil_joueur", profil, client)
+    return {"profil": profil, "defis": db.lister("defis", client), "badges": db.lister("badges", client),
+            "defisEnCours": len(defis_par_statut(client, "EN_COURS")), "defisCompletes": len(completes),
             "badgesObtenus": len(obtenus)}
 
 
 @api.get("/gamification/defis")
-def get_defis():
-    return db.lister("defis")
+def get_defis(client: Client):
+    db.preparer_gamification(client)
+    return db.lister("defis", client)
 
 
 @api.put("/gamification/defis/{id_}/completer")
-def completer_defi(id_: int):
-    defi = db.trouver("defis", id_) or introuvable("Défi")
+def completer_defi(id_: int, client: Client):
+    defi = db.trouver("defis", id_, client) or introuvable("Défi")
     defi["statut"] = "COMPLETE"
-    return db.enregistrer("defis", defi)
+    return db.enregistrer("defis", defi, client)
 
 
 @api.get("/gamification/badges")
-def get_badges():
-    return db.lister("badges")
+def get_badges(client: Client):
+    db.preparer_gamification(client)
+    return db.lister("badges", client)
 
 
 @api.put("/gamification/badges/{id_}/obtenir")
-def obtenir_badge(id_: int):
-    badge = db.trouver("badges", id_) or introuvable("Badge")
+def obtenir_badge(id_: int, client: Client):
+    badge = db.trouver("badges", id_, client) or introuvable("Badge")
     badge.update(obtenu=True, dateObtention=date.today().isoformat())
-    return db.enregistrer("badges", badge)
+    return db.enregistrer("badges", badge, client)
 
 
 # ══════════════════════════ IA ══════════════════════════
@@ -236,28 +293,28 @@ def obtenir_badge(id_: int):
 _modele = None
 
 
-def objectifs_pour_ia():
+def objectifs_pour_ia(client):
     return [{"nom": o["nom"], "montantCible": o["montantCible"] or 0.0, "montantActuel": o["montantActuel"] or 0.0,
-             "dateEcheance": o["dateEcheance"]} for o in db.lister("objectifs")]
+             "dateEcheance": o["dateEcheance"]} for o in db.lister("objectifs", client)]
 
 
-def streak():
-    profils = db.lister("profil_joueur")
+def streak(client):
+    profils = db.lister("profil_joueur", client)
     return (profils[0]["streak"] or 0) if profils else 0
 
 
-def score(mois):
-    txs = transactions(mois)
+def score(client, mois):
+    txs = transactions(client, mois)
     resultat = calculate_score({
         "totalDepenses": total_depenses(txs), "totalRevenus": total_revenus(txs),
-        "budgets": budgets_avec_progression(mois), "objectifs": objectifs_pour_ia(),
-        "defisCompletes": len(defis_par_statut("COMPLETE")), "streak": streak(),
+        "budgets": budgets_avec_progression(client, mois), "objectifs": objectifs_pour_ia(client),
+        "defisCompletes": len(defis_par_statut(client, "COMPLETE")), "streak": streak(client),
     })
     return {**resultat, "mois": mois}
 
 
 @api.post("/ai/category")
-def predire_categorie(corps: dict = Body(...)):
+def predire_categorie(client: Client, corps: dict = Body(...)):
     global _modele
     description = corps.get("description")
     if not description:
@@ -268,30 +325,30 @@ def predire_categorie(corps: dict = Body(...)):
 
 
 @api.get("/ai/solde")
-def predire_solde(jours: int = 30):
-    txs = [{**t, "description": t["description"] or ""} for t in transactions()]
+def predire_solde(client: Client, jours: int = 30):
+    txs = [{**t, "description": t["description"] or ""} for t in transactions(client)]
     return predict_solde(txs, jours)
 
 
 @api.get("/ai/score")
-def get_score(mois: str | None = None):
-    return score(mois or dernier_mois())
+def get_score(client: Client, mois: str | None = None):
+    return score(client, mois or dernier_mois(client))
 
 
 @api.get("/ai/recommandations")
-async def get_recos(mois: str | None = None):
-    m = mois or dernier_mois()
-    txs = transactions(m)
+async def get_recos(client: Client, mois: str | None = None):
+    m = mois or dernier_mois(client)
+    txs = transactions(client, m)
     req = RecommandationRequest(totalDepenses=total_depenses(txs), totalRevenus=total_revenus(txs),
-                                parCategorie=depenses_par_categorie(txs), budgets=budgets_avec_progression(m),
-                                objectifs=objectifs_pour_ia(), score=score(m)["score"])
+                                parCategorie=depenses_par_categorie(txs), budgets=budgets_avec_progression(client, m),
+                                objectifs=objectifs_pour_ia(client), score=score(client, m)["score"])
     return await get_recommandations(req)
 
 
 @api.post("/ai/chat")
-async def chat(corps: dict = Body(...)):
-    m = corps.get("mois") or dernier_mois()
-    txs = transactions(m)
+async def chat(client: Client, corps: dict = Body(...)):
+    m = corps.get("mois") or dernier_mois(client)
+    txs = transactions(client, m)
     req = ChatRequest(
         message=corps.get("message") or "",
         history=corps.get("history") or [],
@@ -299,8 +356,8 @@ async def chat(corps: dict = Body(...)):
                        "category": t["category"]} for t in txs],
         stats={"totalDepenses": total_depenses(txs), "totalRevenus": total_revenus(txs),
                "parCategorie": depenses_par_categorie(txs)},
-        budgets=budgets_avec_progression(m),
-        objectifs=objectifs_pour_ia(),
+        budgets=budgets_avec_progression(client, m),
+        objectifs=objectifs_pour_ia(client),
     )
     return await chat_ia(req)
 

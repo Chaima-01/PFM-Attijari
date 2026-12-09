@@ -13,7 +13,7 @@ import { formatMontant, formatDate, formatMois } from '../utils/format';
 import { themed, bg, fg } from '../constants/theme';
 import { t, tr } from '../i18n';
 const MONTH = '2026-06';
-const CATEGORIES = ['Alimentation', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation'];
+const CATEGORIES = ['Alimentation', 'Restaurants', 'Shopping', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation'];
 const OBJECTIF_ICONES = ['airplane-outline', 'car-outline', 'home-outline', 'shield-outline', 'school-outline', 'heart-outline', 'wallet-outline'];
 
 const formatAmount = (value) => formatMontant(value);

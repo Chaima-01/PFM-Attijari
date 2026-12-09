@@ -8,7 +8,7 @@ import { COLORS } from '../constants/categories';
 import { api } from '../services/api';
 import { Alert } from '../utils/alert';
 import { formatDate } from '../utils/format';
-import { nomComplet } from '../constants/profile';
+import { getProfil } from '../constants/profile';
 
 import { themed, bd, bg, fg } from '../constants/theme';
 import { t, tr } from '../i18n';
@@ -94,7 +94,7 @@ export default function GamificationScreen() {
                 <Ionicons name="shield-outline" size={18} color={nConfig.color} />
                 <Text style={[styles.niveauText, { color: nConfig.color }]}>{tr(profil.niveau)}</Text>
               </View>
-              <Text style={styles.profilName}>{nomComplet}</Text>
+              <Text style={styles.profilName}>{getProfil().nomComplet}</Text>
               <Text style={styles.profilPoints}>{t('{n} points', { n: profil.pointsTotal || 0 })}</Text>
             </View>
             <View style={styles.profilRight}>

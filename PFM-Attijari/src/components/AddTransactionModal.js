@@ -11,7 +11,7 @@ import { formatMontant, formatDate } from '../utils/format';
 import { THEME, themed } from '../constants/theme';
 
 import { t, tr } from '../i18n';
-const CATEGORIES = ['Alimentation', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation', 'Autres'];
+const CATEGORIES = ['Alimentation', 'Restaurants', 'Shopping', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation', 'Autres'];
 
 const aujourdhui = () => new Date().toISOString().split('T')[0];
 const VIDE = { merchant: '', category: 'Alimentation', amount: '', date: aujourdhui(), description: '', type: 'depense' };

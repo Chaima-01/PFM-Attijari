@@ -15,7 +15,14 @@ navigateur ──► Vercel
 
 - `server/app.py` réutilise `pfm-ai/app/services` (catégorisation, prévision, score) et
   `pfm-ai/app/api` (chat et recommandations via Groq) sans lancer un second serveur.
-- La base est créée une fois avec `infra/supabase/schema.sql`.
+- La base est créée une fois avec `infra/supabase/schema.sql`, puis
+  `infra/supabase/import_clients.py` ajoute les 10 000 clients du dataset.
+- **Connexion** : `POST /api/auth/register` crée un compte (prénom, nom, e-mail unique, mot de passe
+  de 8 caractères minimum) ; `POST /api/auth/login` (identifiant client ou e-mail + mot de passe) renvoie un
+  jeton signé, envoyé ensuite dans l'en-tête `Authorization: Bearer …`. Toutes les routes de
+  données lisent le client dans ce jeton et filtrent sur la colonne `client_id`.
+- Le backend Spring Boot (Docker) n'a pas de connexion : l'application le détecte
+  (`/api/auth/me` → 404) et s'ouvre directement sur le client démo.
 
 ## 2. Local : Docker Compose
 
