@@ -75,7 +75,11 @@ export const api = {
   getGamification: () => requete('/gamification'),
   getDefis:        () => requete('/gamification/defis'),
   getBadges:       () => requete('/gamification/badges'),
+  getAnomalies:    ()   => requete('/ai/anomalies'),
   completerDefi:   id => requete(`/gamification/defis/${id}/completer`, { method: 'PUT' }),
+  createDefi:      defi => requete('/gamification/defis', { method: 'POST', body: defi }),
+  updateDefi:      (id, defi) => requete(`/gamification/defis/${id}`, { method: 'PUT', body: defi }),
+  deleteDefi:      id => requete(`/gamification/defis/${id}`, { method: 'DELETE' }),
 
   // ── Intelligence artificielle ──
   predictCategory:    description        => requete('/ai/category', { method: 'POST', body: { description } }),

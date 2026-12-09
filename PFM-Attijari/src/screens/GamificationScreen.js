@@ -9,6 +9,8 @@ import { api } from '../services/api';
 import { Alert } from '../utils/alert';
 import { formatDate } from '../utils/format';
 import { getProfil } from '../constants/profile';
+import { getMode } from '../auth';
+import DefiModal from '../components/DefiModal';
 
 import { themed, bd, bg, fg } from '../constants/theme';
 import { t, tr } from '../i18n';
@@ -29,6 +31,9 @@ export default function GamificationScreen() {
   const [data, setData]         = useState(null);
   const [loading, setLoading]   = useState(true);
   const [activeTab, setActiveTab] = useState('defis');
+  const [modal, setModal]       = useState({ visible: false, defi: null });
+  // Le backend Spring Boot (Docker, mode démo) ne gère pas l'ajout ni la modification de défis.
+  const gestion = getMode() !== 'demo';
 
   useEffect(() => { loadData(); }, []);
 
@@ -54,6 +59,29 @@ export default function GamificationScreen() {
         { text: t('Valider ✅'), onPress: async () => {
           try { await api.completerDefi(defi.id); loadData(); }
           catch (err) { console.error(err); Alert.alert(t('Erreur'), t("L'opération n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.")); }
+        }},
+      ]
+    );
+  };
+
+  const enregistrerDefi = async (valeurs) => {
+    if (modal.defi) await api.updateDefi(modal.defi.id, valeurs);
+    else await api.createDefi(valeurs);
+    setModal({ visible: false, defi: null });
+    loadData();
+  };
+
+  const supprimerDefi = (defi) => {
+    Alert.alert(
+      t('Supprimer le défi ?'),
+      defi.statut === 'COMPLETE'
+        ? t('« {d} » sera supprimé et ses {p} points retirés. Cette action est définitive.', { d: tr(defi.titre), p: defi.pointsRecompense })
+        : t('« {d} » sera supprimé. Cette action est définitive.', { d: tr(defi.titre) }),
+      [
+        { text: t('Annuler'), style: 'cancel' },
+        { text: t('Supprimer'), style: 'destructive', onPress: async () => {
+          try { await api.deleteDefi(defi.id); loadData(); }
+          catch { Alert.alert(t('Erreur'), t("L'opération n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.")); }
         }},
       ]
     );
@@ -166,6 +194,16 @@ export default function GamificationScreen() {
         {/* ── DÉFIS ── */}
         {activeTab === 'defis' && (
           <View style={styles.section}>
+            {gestion && (
+              <TouchableOpacity style={styles.addBtn} onPress={() => setModal({ visible: true, defi: null })}
+                accessibilityRole="button" activeOpacity={0.8}>
+                <Ionicons name="add-circle-outline" size={20} color={COLORS.primary} />
+                <Text style={styles.addBtnText}>{t('Ajouter un défi')}</Text>
+              </TouchableOpacity>
+            )}
+            {defis.length === 0 && (
+              <Text style={styles.vide}>{t('Aucun défi pour le moment. Créez votre premier défi !')}</Text>
+            )}
             {defis.map(defi => {
               const sConfig = STATUT_CONFIG[defi.statut] || STATUT_CONFIG.EN_COURS;
               const pct = defi.objectifValeur > 0
@@ -209,6 +247,23 @@ export default function GamificationScreen() {
                       <Ionicons name="calendar-outline" size={11} /> {formatDate(defi.dateEcheance, { annee: true })}
                     </Text>
                   </View>
+
+                  {gestion && (
+                    <View style={styles.actions}>
+                      {defi.statut !== 'COMPLETE' && (
+                        <TouchableOpacity style={styles.actionBtn} onPress={() => setModal({ visible: true, defi })}
+                          accessibilityRole="button" accessibilityLabel={t('Modifier « {d} »', { d: tr(defi.titre) })}>
+                          <Ionicons name="create-outline" size={15} color="#6B6B6B" />
+                          <Text style={styles.actionText}>{t('Modifier')}</Text>
+                        </TouchableOpacity>
+                      )}
+                      <TouchableOpacity style={styles.actionBtn} onPress={() => supprimerDefi(defi)}
+                        accessibilityRole="button" accessibilityLabel={t('Supprimer « {d} »', { d: tr(defi.titre) })}>
+                        <Ionicons name="trash-outline" size={15} color="#CC0000" />
+                        <Text style={[styles.actionText, { color: '#CC0000' }]}>{t('Supprimer')}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
 
                   {defi.statut === 'EN_COURS' && (
                     <TouchableOpacity
@@ -272,6 +327,8 @@ export default function GamificationScreen() {
         )}
 
       </ScrollView>
+      <DefiModal visible={modal.visible} defi={modal.defi}
+        onFermer={() => setModal({ visible: false, defi: null })} onEnregistrer={enregistrerDefi} />
     </SafeAreaView>
   );
 }
@@ -336,6 +393,12 @@ const styles = themed(StyleSheet.create({
   validerBtnText:     { fontSize: 13, fontWeight: '700', color: '#fff' },
   completedRow:       { flexDirection: 'row', alignItems: 'center', marginTop: 10, justifyContent: 'center' },
   completedText:      { fontSize: 13, color: '#00C48C', fontWeight: '700' },
+  addBtn:             { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 14, marginBottom: 12, borderWidth: 1.5, borderColor: '#FF6B00', borderStyle: 'dashed' },
+  addBtnText:         { fontSize: 14, fontWeight: '600', color: '#FF6B00' },
+  vide:               { fontSize: 13, color: '#6B6B6B', textAlign: 'center', paddingVertical: 24 },
+  actions:            { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 10 },
+  actionBtn:          { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F8F8F8' },
+  actionText:         { fontSize: 12, fontWeight: '600', color: '#6B6B6B' },
 
   badgesGrid:         { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, paddingBottom: 14 },
   badgeCard:          { width: '47%', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#F0F0F0', elevation: 0 },

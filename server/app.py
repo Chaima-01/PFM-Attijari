@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pfm-ai"))
 from app.services.categorisation import load_model, predict_category  # noqa: E402
 from app.services.prevision import predict_solde                       # noqa: E402
 from app.services.score import calculate_score                         # noqa: E402
+from app.services.anomalies import detect_anomalies                    # noqa: E402
 from app.api.chat import ChatRequest, chat as chat_ia                  # noqa: E402
 from app.api.recommandations import RecommandationRequest, get_recommandations  # noqa: E402
 
@@ -268,6 +269,50 @@ def get_defis(client: Client):
     return db.lister("defis", client)
 
 
+# Les points dépendent de la difficulté choisie, jamais d'un nombre saisi par le client :
+# sinon un défi « +1000 pts » créé puis validé ferait passer directement au niveau PLATINE.
+POINTS_DIFFICULTE = {"FACILE": 50, "MOYEN": 100, "DIFFICILE": 200}
+TYPES_DEFI = {"BUDGET", "EPARGNE", "STREAK"}
+
+
+def defi_valide(corps):
+    titre = str(corps.get("titre") or "").strip()
+    if not titre or len(titre) > 100:
+        raise HTTPException(status_code=400, detail="Titre obligatoire (100 caractères maximum)")
+    description = str(corps.get("description") or "").strip()[:255]
+    if corps.get("type") not in TYPES_DEFI:
+        raise HTTPException(status_code=400, detail="Type de défi invalide")
+    if corps.get("difficulte") not in POINTS_DIFFICULTE:
+        raise HTTPException(status_code=400, detail="Difficulté invalide")
+    echeance = str(corps.get("dateEcheance") or "")
+    try:
+        date.fromisoformat(echeance)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Date d'échéance invalide (AAAA-MM-JJ)") from None
+    return {"titre": titre, "description": description, "type": corps["type"],
+            "icone": str(corps.get("icone") or "trophy-outline")[:50],
+            "pointsRecompense": POINTS_DIFFICULTE[corps["difficulte"]], "dateEcheance": echeance}
+
+
+@api.post("/gamification/defis")
+def creer_defi(client: Client, corps: dict = Body(...)):
+    defi = defi_valide(corps)
+    return db.enregistrer("defis", {**defi, "statut": "EN_COURS", "objectifValeur": 1.0, "valeurActuelle": 0.0}, client)
+
+
+@api.put("/gamification/defis/{id_}")
+def modifier_defi(id_: int, client: Client, corps: dict = Body(...)):
+    defi = db.trouver("defis", id_, client) or introuvable("Défi")
+    if defi["statut"] == "COMPLETE":
+        raise HTTPException(status_code=409, detail="Un défi complété ne peut plus être modifié")
+    return db.enregistrer("defis", {**defi, **defi_valide(corps)}, client)
+
+
+@api.delete("/gamification/defis/{id_}")
+def supprimer_defi(id_: int, client: Client):
+    db.supprimer("defis", id_, client)
+
+
 @api.put("/gamification/defis/{id_}/completer")
 def completer_defi(id_: int, client: Client):
     defi = db.trouver("defis", id_, client) or introuvable("Défi")
@@ -328,6 +373,12 @@ def predire_categorie(client: Client, corps: dict = Body(...)):
 def predire_solde(client: Client, jours: int = 30):
     txs = [{**t, "description": t["description"] or ""} for t in transactions(client)]
     return predict_solde(txs, jours)
+
+
+@api.get("/ai/anomalies")
+def get_anomalies(client: Client):
+    """Dépenses inhabituelles du client (modèle Isolation Forest de pfm-ai)."""
+    return detect_anomalies(transactions(client))
 
 
 @api.get("/ai/score")

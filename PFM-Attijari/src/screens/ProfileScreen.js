@@ -139,11 +139,7 @@ export default function ProfileScreen({ navigation }) {
         <Section titre={t("Mon activité")}>
           <Ligne icon="trophy-outline"  label={t("Défis & récompenses")}
                  value={gamif ? t('{d} défi(s) complété(s) · {b} badge(s)', { d: gamif.defisCompletes ?? 0, b: gamif.badgesObtenus ?? 0 }) : undefined}
-                 onPress={() => navigation.navigate('Gamification')} />
-          <Ligne icon="sparkles-outline" label={t("Intelligence financière")} value={t("Score, prévision de solde, conseils")}
-                 onPress={() => navigation.navigate('IA')} />
-          <Ligne icon="wallet-outline"  label={t("Budgets & objectifs")} onPress={() => navigation.navigate('Main', { screen: 'Budget' })} />
-          <Ligne icon="chatbubbles-outline" label={t("Assistant financier IA")} onPress={() => navigation.navigate('Chat')} last />
+                 onPress={() => navigation.navigate('Gamification')} last />
         </Section>
 
         <Section titre={t("Préférences")}>

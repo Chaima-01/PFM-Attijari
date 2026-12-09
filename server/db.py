@@ -130,17 +130,18 @@ def creer_client(infos, mot_de_passe_hache):
 
 
 def preparer_gamification(client):
-    """À la première visite d'un client : copie des défis et badges modèles, profil joueur vierge."""
+    """À la première visite d'un client (pas encore de profil joueur) : copie des défis et badges
+    modèles, puis profil vierge. Ensuite le client gère ses défis lui-même (ajout, suppression)."""
     requete("""INSERT INTO defis (titre, description, icone, type, points_recompense, statut,
                                   objectif_valeur, valeur_actuelle, date_echeance, client_id)
                SELECT titre, description, icone, type, points_recompense, 'EN_COURS', objectif_valeur, 0,
                       date_echeance, %s
                FROM defis WHERE client_id IS NULL
-                 AND NOT EXISTS (SELECT 1 FROM defis WHERE client_id = %s)""", (client, client))
+                 AND NOT EXISTS (SELECT 1 FROM profil_joueur WHERE client_id = %s)""", (client, client))
     requete("""INSERT INTO badges (nom, description, icone, niveau, obtenu, date_obtention, points_requis, client_id)
                SELECT nom, description, icone, niveau, FALSE, NULL, points_requis, %s
                FROM badges WHERE client_id IS NULL
-                 AND NOT EXISTS (SELECT 1 FROM badges WHERE client_id = %s)""", (client, client))
+                 AND NOT EXISTS (SELECT 1 FROM profil_joueur WHERE client_id = %s)""", (client, client))
     requete("""INSERT INTO profil_joueur (points_total, niveau, streak, defis_completes, badges_obtenus, client_id)
                SELECT 0, 'BRONZE', 0, 0, 0, %s
                WHERE NOT EXISTS (SELECT 1 FROM profil_joueur WHERE client_id = %s)""", (client, client))

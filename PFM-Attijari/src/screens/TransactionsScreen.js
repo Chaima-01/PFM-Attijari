@@ -15,7 +15,7 @@ import { themed } from '../constants/theme';
 import { t, tr } from '../i18n';
 const FILTERS = ['Tous', 'Alimentation', 'Restaurants', 'Shopping', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Revenu'];
 
-export default function TransactionsScreen({ route }) {
+export default function TransactionsScreen({ route, navigation }) {
   const [search, setSearch]             = useState('');
   const [activeFilter, setActiveFilter] = useState('Tous');
   const [transactions, setTransactions] = useState([]);
@@ -83,7 +83,15 @@ export default function TransactionsScreen({ route }) {
 
       {/* Header */}
       <View style={styles.header}>
-        <View>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')}
+          accessibilityRole="button"
+          accessibilityLabel={t("Retour")}
+        >
+          <Ionicons name="arrow-back" size={22} color="#0A0A0A" />
+        </TouchableOpacity>
+        <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.headerTitle}>{t("Opérations")}</Text>
           <Text style={styles.headerSub}>{t('{n} opération(s)', { n: filtered.length })}</Text>
         </View>
@@ -173,6 +181,7 @@ const styles = themed(StyleSheet.create({
   loadingText:      { marginTop: 12, color: '#6B6B6B', fontSize: 14 },
 
   header:           { backgroundColor: '#FFFFFF', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  backBtn:          { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
   headerTitle:      { fontSize: 22, fontWeight: '700', color: '#0A0A0A' },
   headerSub:        { fontSize: 13, color: '#B84A00', fontWeight: '600' },
   filterIconBtn:    { width: 40, height: 40, borderRadius: 14, backgroundColor: '#F8F8F8', alignItems: 'center', justifyContent: 'center' },

@@ -25,10 +25,10 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 
 const QUICK_ACTIONS = [
-  { icon: 'swap-horizontal-outline', label: 'Virement', go: nav => nav.navigate('Main', { screen: 'Transactions', params: { filtre: 'Tous' } }) },
-  { icon: 'flash-outline',           label: 'Factures', go: nav => nav.navigate('Main', { screen: 'Transactions', params: { filtre: 'Factures' } }) },
+  { icon: 'swap-horizontal-outline', label: 'Virement', go: nav => nav.navigate('Transactions', { filtre: 'Tous' }) },
+  { icon: 'flash-outline',           label: 'Factures', go: nav => nav.navigate('Transactions', { filtre: 'Factures' }) },
   { icon: 'wallet-outline',          label: 'Budget',   go: nav => nav.navigate('Main', { screen: 'Budget' }) },
-  { icon: 'sparkles-outline',        label: 'Mon IA',   go: nav => nav.navigate('IA') },
+  { icon: 'receipt-outline',         label: 'Opérations', go: nav => nav.navigate('Transactions', { filtre: 'Tous' }) },
 ];
 
 const NOTIFICATIONS = [
@@ -247,7 +247,7 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{t("Récentes")}</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Main', { screen: 'Transactions', params: { filtre: 'Tous' } })}>
+            <TouchableOpacity onPress={() => navigation.navigate('Transactions', { filtre: 'Tous' })}>
               <Text style={styles.seeAll}>{t("Voir tout")}</Text>
             </TouchableOpacity>
           </View>
