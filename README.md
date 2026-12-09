@@ -1,55 +1,93 @@
 # PFM — Attijari Bank
 
-Application de gestion de finances personnelles :
+Application de gestion de finances personnelles (PFM) : comptes, opérations, budgets,
+objectifs d'épargne, défis, score financier et assistant IA. Interface en français et en
+anglais, en mode clair ou sombre.
 
-| Dossier | Rôle | Techno |
-|---|---|---|
-| `PFM-Attijari/` | Application mobile / web | Expo (React Native) |
-| `pfm-backend/` | API REST `/api/*` | Spring Boot, Java 21, PostgreSQL |
-| `pfm-ai/` | Catégorisation, score, prévision, chat | FastAPI, scikit-learn, Groq |
+- Site en ligne : https://pfm-attijari.vercel.app
+- Architecture détaillée : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Déploiement Supabase + Vercel : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)
 
-## Déploiement avec Docker Compose
+## Arborescence
 
-Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine + plugin Compose).
+```
+Projet-Stage/
+├── .github/workflows/ci.yml        # CI : build Expo web, tests IA (pytest), build Maven
+│
+├── PFM-Attijari/                   # Application mobile et web (Expo / React Native)
+│   ├── App.js                      # Point d'entrée : thème, langue, navigation
+│   ├── src/
+│   │   ├── navigation/             # Onglets (Accueil, Analyses, Opérations, Budget, Profil) + écrans
+│   │   ├── screens/                # Un fichier par écran (Home, Dashboard, Transactions, Budget,
+│   │   │                           #   Profile, AI, Chat, Gamification)
+│   │   ├── components/             # Composants réutilisables (graphiques, fenêtre d'ajout, icônes…)
+│   │   ├── services/api.js         # Appels à l'API REST /api/*
+│   │   ├── hooks/                  # Hooks React (useReglages : langue et apparence)
+│   │   ├── i18n/                   # Traductions (français = texte source, en.js = anglais)
+│   │   ├── constants/              # Thème clair/sombre, catégories, profil de démo
+│   │   ├── utils/                  # Formatage (montants, dates), alertes web
+│   │   └── settings.js             # Réglages enregistrés (langue, apparence)
+│   ├── assets/                     # Icônes et écran de démarrage
+│   ├── Dockerfile, nginx.conf      # Image Docker (build web servi par nginx)
+│   └── app.json, package.json
+│
+├── pfm-backend/                    # API REST principale (Spring Boot, Java 21) — version Docker
+│   └── src/main/java/com/attijari/pfm_backend/
+│       ├── config/                 # CORS, données de démo (DataLoader)
+│       ├── controller/             # Endpoints /api/transactions, /api/budgets, /api/ai…
+│       ├── model/                  # Entités JPA (Transaction, Budget, Objectif, Defi, Badge…)
+│       ├── repository/             # Spring Data JPA
+│       └── service/                # Logique métier + appels au service IA
+│
+├── pfm-ai/                         # Microservice IA (FastAPI, scikit-learn, Groq)
+│   ├── app/
+│   │   ├── main.py                 # Point d'entrée FastAPI
+│   │   ├── api/                    # Routes : categorisation, prevision, score, recommandations, chat
+│   │   ├── services/               # Logique ML : catégorisation, prévision de solde, score
+│   │   └── data/dataset.py         # Jeu de données synthétique pour entraîner le modèle
+│   ├── models/category_model.pkl   # Modèle de catégorisation entraîné (TF-IDF + régression logistique)
+│   ├── tests/                      # Tests pytest des routes et du score
+│   └── Dockerfile, requirements.txt
+│
+├── server/  +  api/index.py        # API Python déployée sur Vercel (mêmes routes /api/* que Spring)
+├── infra/supabase/schema.sql       # Tables + données de démo pour la base Supabase
+├── data-analysis/                  # Génération, nettoyage et analyse des données clients
+├── docs/                           # Architecture, déploiement, présentation du projet
+│
+├── docker-compose.yml              # PostgreSQL + pfm-ai + pfm-backend + frontend
+├── vercel.json, requirements.txt   # Déploiement Vercel (frontend + API Python)
+└── .env.example                    # Variables à copier dans .env
+```
+
+## Lancer avec Docker
+
+Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
-cp .env.example .env      # puis choisir un DB_PASSWORD (et GROQ_API_KEY si besoin)
+cp .env.example .env      # choisir un DB_PASSWORD (et GROQ_API_KEY si besoin)
 docker compose up -d --build
 ```
 
 - Application web : http://localhost:3000
 - API backend : http://localhost:8080/api
 
-Architecture des conteneurs :
+Commandes utiles : `docker compose logs -f backend`, `docker compose ps`,
+`docker compose down` (garde les données), `docker compose down -v` (supprime la base).
 
-```
-navigateur ──► frontend (nginx :80 → hôte :3000)
-                 └─ /api/* ──► backend (Spring :8080)
-                                 ├──► postgres (:5432, volume postgres-data)
-                                 └──► ai (FastAPI :9000)
-```
+## Lancer en développement (sans Docker)
 
-La base PostgreSQL et le service IA ne sont pas exposés sur la machine hôte.
-Les données de démonstration sont insérées au premier démarrage (`DataLoader`).
+1. **PostgreSQL** avec une base `pfm_attijari`, puis copier `pfm-backend/.env.example` en `pfm-backend/.env`.
+2. **Service IA** : `cd pfm-ai && pip install -r requirements.txt && uvicorn app.main:app --port 9000`
+3. **Backend** (JDK 21) : `cd pfm-backend && ./mvnw spring-boot:run`
+4. **Frontend** : `cd PFM-Attijari && npm install && npx expo start`
 
-Commandes utiles :
+## Tests
 
 ```bash
-docker compose logs -f backend     # suivre les logs
-docker compose ps                  # état des services
-docker compose down                # arrêter (les données sont conservées)
-docker compose down -v             # arrêter ET supprimer la base
+cd pfm-ai && pytest                 # service IA
+cd pfm-backend && ./mvnw verify     # backend (base PostgreSQL nécessaire)
+cd PFM-Attijari && npx expo export --platform web   # build de l'application
 ```
 
-## Déploiement en ligne (Supabase + Vercel)
-
-Voir [DEPLOIEMENT.md](DEPLOIEMENT.md) : la base va sur Supabase, le frontend et une API
-Python (`server/`, mêmes routes `/api/*` que Spring Boot) vont sur Vercel.
-
-## Lancement en développement (sans Docker)
-
-1. **PostgreSQL** avec une base `pfm_attijari` (`createdb -U postgres pfm_attijari`), puis copier `pfm-backend/.env.example` en `pfm-backend/.env`.
-2. **Service IA** : `cd pfm-ai && pip install -r requirements.txt && uvicorn main:app --port 9000`
-3. **Backend** (JDK 21+, vérifier avec `java -version`) : `cd pfm-backend && ./mvnw spring-boot:run`
-   (sous l'invite de commandes Windows : `mvnw spring-boot:run`)
-4. **Frontend** : `cd PFM-Attijari && npm install && npx expo start`
+La CI GitHub ([.github/workflows/ci.yml](.github/workflows/ci.yml)) lance ces trois vérifications
+à chaque push.

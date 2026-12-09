@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
-from models.score import calculate_score
+from app.services.score import calculate_score
 
 router = APIRouter()
 
@@ -14,5 +14,5 @@ class ScoreRequest(BaseModel):
 
 @router.post("/score")
 async def get_score(req: ScoreRequest):
-    result = calculate_score(req.dict())
+    result = calculate_score(req.model_dump())
     return result

@@ -7,12 +7,12 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, accuracy_score
-import sys
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from data.dataset import generate_dataset
+from app.data.dataset import generate_dataset
 
-# Chemin relatif à ce fichier : fonctionne quel que soit le dossier de lancement (Docker, Vercel)
-MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "category_model.pkl")
+# Modèle entraîné rangé dans pfm-ai/models/ : chemin calculé depuis ce fichier,
+# il fonctionne quel que soit le dossier de lancement (Docker, Vercel, tests).
+RACINE_IA  = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MODEL_PATH = os.path.join(RACINE_IA, "models", "category_model.pkl")
 
 def preprocess(text: str) -> str:
     return text.lower().strip()

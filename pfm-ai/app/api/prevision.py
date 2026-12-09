@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
-from models.prevision import predict_solde
+from app.services.prevision import predict_solde
 
 router = APIRouter()
 
@@ -18,6 +18,6 @@ class PrevisionRequest(BaseModel):
 
 @router.post("/predict/solde")
 async def prevision_solde(req: PrevisionRequest):
-    transactions = [t.dict() for t in req.transactions]
+    transactions = [t.model_dump() for t in req.transactions]
     result = predict_solde(transactions, req.jours)
     return result

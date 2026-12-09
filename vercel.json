@@ -7,7 +7,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 30,
-      "excludeFiles": "{PFM-Attijari/**,pfm-backend/**,data-analysis/**,supabase/**,.claude/**,.vscode/**,**/__pycache__/**}"
+      "excludeFiles": "{PFM-Attijari/**,pfm-backend/**,data-analysis/**,pfm-ai/tests/**,infra/**,docs/**,.github/**,.claude/**,.vscode/**,**/__pycache__/**}"
     }
   },
   "rewrites": [

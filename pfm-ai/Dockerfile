@@ -13,7 +13,7 @@ COPY . .
 
 # Le modèle n'est pas copié (voir .dockerignore) : on l'entraîne pendant le build
 # avec la même version de scikit-learn que celle utilisée à l'exécution.
-RUN python -c "from models.categorisation import train_model; train_model()"
+RUN python -c "from app.services.categorisation import train_model; train_model()"
 
 EXPOSE 9000
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "9000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "9000"]
