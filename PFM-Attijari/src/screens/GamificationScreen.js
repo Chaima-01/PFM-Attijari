@@ -3,13 +3,15 @@ import {
   View, Text, StyleSheet, SafeAreaView,
   ScrollView, TouchableOpacity, ActivityIndicator
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { COLORS } from '../constants/categories';
 import { api } from '../services/api';
 import { Alert } from '../utils/alert';
 import { formatDate } from '../utils/format';
 import { nomComplet } from '../constants/profile';
 
+import { themed, bd, bg, fg } from '../constants/theme';
+import { t, tr } from '../i18n';
 const NIVEAU_CONFIG = {
   BRONZE:  { color: '#CD7F32', bg: '#FFF3E0', next: 'ARGENT',  pointsNext: 200  },
   ARGENT:  { color: '#9E9E9E', bg: '#F5F5F5', next: 'OR',      pointsNext: 500  },
@@ -45,13 +47,13 @@ export default function GamificationScreen() {
   const handleCompleterDefi = async (defi) => {
     if (defi.statut === 'COMPLETE') return;
     Alert.alert(
-      'Valider le défi ?',
-      `Marquer "${defi.titre}" comme complété ?`,
+      t('Valider le défi ?'),
+      t('Marquer « {d} » comme complété ?', { d: tr(defi.titre) }),
       [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Valider ✅', onPress: async () => {
-          await api.completerDefi(defi.id);
-          loadData();
+        { text: t('Annuler'), style: 'cancel' },
+        { text: t('Valider ✅'), onPress: async () => {
+          try { await api.completerDefi(defi.id); loadData(); }
+          catch (err) { console.error(err); Alert.alert(t('Erreur'), t("L'opération n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.")); }
         }},
       ]
     );
@@ -60,7 +62,7 @@ export default function GamificationScreen() {
   if (loading) return (
     <View style={styles.loadingContainer}>
       <ActivityIndicator size="large" color={COLORS.primary} />
-      <Text style={styles.loadingText}>Chargement...</Text>
+      <Text style={styles.loadingText}>{t("Chargement...")}</Text>
     </View>
   );
 
@@ -78,7 +80,7 @@ export default function GamificationScreen() {
 
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Défis & Récompenses</Text>
+          <Text style={styles.headerTitle}>{t("Défis & Récompenses")}</Text>
           <TouchableOpacity style={styles.refreshBtn} onPress={loadData}>
             <Ionicons name="refresh-outline" size={18} color={COLORS.primary} />
           </TouchableOpacity>
@@ -90,16 +92,16 @@ export default function GamificationScreen() {
             <View style={styles.profilLeft}>
               <View style={styles.niveauBadge}>
                 <Ionicons name="shield-outline" size={18} color={nConfig.color} />
-                <Text style={[styles.niveauText, { color: nConfig.color }]}>{profil.niveau}</Text>
+                <Text style={[styles.niveauText, { color: nConfig.color }]}>{tr(profil.niveau)}</Text>
               </View>
               <Text style={styles.profilName}>{nomComplet}</Text>
-              <Text style={styles.profilPoints}>{profil.pointsTotal || 0} points</Text>
+              <Text style={styles.profilPoints}>{t('{n} points', { n: profil.pointsTotal || 0 })}</Text>
             </View>
             <View style={styles.profilRight}>
               <View style={styles.streakBox}>
                 <Ionicons name="flame" size={28} color="#FF6B00" />
                 <Text style={styles.streakValue}>{profil.streak || 0}</Text>
-                <Text style={styles.streakLabel}>jours de suite</Text>
+                <Text style={styles.streakLabel}>{t("jours de suite")}</Text>
               </View>
             </View>
           </View>
@@ -108,14 +110,14 @@ export default function GamificationScreen() {
           {nConfig.next && (
             <View style={styles.niveauProgress}>
               <View style={styles.niveauProgressHeader}>
-                <Text style={styles.niveauProgressLabel}>Progression vers {nConfig.next}</Text>
+                <Text style={styles.niveauProgressLabel}>{t('Progression vers {n}', { n: tr(nConfig.next) })}</Text>
                 <Text style={styles.niveauProgressPct}>{pctNiveau.toFixed(0)}%</Text>
               </View>
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${pctNiveau}%` }]} />
               </View>
               <Text style={styles.niveauProgressSub}>
-                {profil.pointsTotal || 0} / {nConfig.pointsNext} points
+                {t('{a} / {b} points', { a: profil.pointsTotal || 0, b: nConfig.pointsNext })}
               </Text>
             </View>
           )}
@@ -124,17 +126,17 @@ export default function GamificationScreen() {
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <Text style={styles.statValue}>{data?.defisCompletes || 0}</Text>
-              <Text style={styles.statLabel}>Défis complétés</Text>
+              <Text style={styles.statLabel}>{t("Défis complétés")}</Text>
             </View>
             <View style={styles.statSep} />
             <View style={styles.statItem}>
               <Text style={styles.statValue}>{data?.badgesObtenus || 0}</Text>
-              <Text style={styles.statLabel}>Badges obtenus</Text>
+              <Text style={styles.statLabel}>{t("Badges obtenus")}</Text>
             </View>
             <View style={styles.statSep} />
             <View style={styles.statItem}>
               <Text style={styles.statValue}>{data?.defisEnCours || 0}</Text>
-              <Text style={styles.statLabel}>En cours</Text>
+              <Text style={styles.statLabel}>{t("En cours")}</Text>
             </View>
           </View>
         </View>
@@ -147,7 +149,7 @@ export default function GamificationScreen() {
           >
             <Ionicons name="trophy-outline" size={16} color={activeTab === 'defis' ? '#fff' : '#888'} />
             <Text style={[styles.tabText, activeTab === 'defis' && styles.tabTextActive]}>
-              Défis ({defis.length})
+              {t('Défis ({n})', { n: defis.length })}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -156,7 +158,7 @@ export default function GamificationScreen() {
           >
             <Ionicons name="ribbon-outline" size={16} color={activeTab === 'badges' ? '#fff' : '#888'} />
             <Text style={[styles.tabText, activeTab === 'badges' && styles.tabTextActive]}>
-              Badges ({badges.filter(b => b.obtenu).length}/{badges.length})
+              {t('Badges ({a}/{b})', { a: badges.filter(b => b.obtenu).length, b: badges.length })}
             </Text>
           </TouchableOpacity>
         </View>
@@ -178,16 +180,16 @@ export default function GamificationScreen() {
                   activeOpacity={0.85}
                 >
                   <View style={styles.defiTop}>
-                    <View style={[styles.defiIconWrap, { backgroundColor: sConfig.bg }]}>
+                    <View style={[styles.defiIconWrap, { backgroundColor: bg(sConfig.bg) }]}>
                       <Ionicons name={defi.icone || 'trophy-outline'} size={22} color={sConfig.color} />
                     </View>
                     <View style={styles.defiInfo}>
-                      <Text style={styles.defiTitre}>{defi.titre}</Text>
-                      <Text style={styles.defiDesc}>{defi.description}</Text>
+                      <Text style={styles.defiTitre}>{tr(defi.titre)}</Text>
+                      <Text style={styles.defiDesc}>{tr(defi.description)}</Text>
                     </View>
                     <View style={styles.defiRight}>
-                      <View style={[styles.statutBadge, { backgroundColor: sConfig.bg }]}>
-                        <Text style={[styles.statutText, { color: sConfig.color }]}>{sConfig.label}</Text>
+                      <View style={[styles.statutBadge, { backgroundColor: bg(sConfig.bg) }]}>
+                        <Text style={[styles.statutText, { color: sConfig.color }]}>{t(sConfig.label)}</Text>
                       </View>
                       <Text style={styles.defiPoints}>+{defi.pointsRecompense} pts</Text>
                     </View>
@@ -197,12 +199,12 @@ export default function GamificationScreen() {
                   <View style={styles.progressTrack}>
                     <View style={[styles.progressFill, {
                       width: `${pct}%`,
-                      backgroundColor: defi.statut === 'COMPLETE' ? '#2E7D32' : COLORS.primary
+                      backgroundColor: defi.statut === 'COMPLETE' ? bg('#2E7D32') : COLORS.primary
                     }]} />
                   </View>
 
                   <View style={styles.defiBottom}>
-                    <Text style={styles.defiPct}>{pct.toFixed(0)}% accompli</Text>
+                    <Text style={styles.defiPct}>{t('{p}% accompli', { p: pct.toFixed(0) })}</Text>
                     <Text style={styles.defiEcheance}>
                       <Ionicons name="calendar-outline" size={11} /> {formatDate(defi.dateEcheance, { annee: true })}
                     </Text>
@@ -214,14 +216,14 @@ export default function GamificationScreen() {
                       onPress={() => handleCompleterDefi(defi)}
                     >
                       <Ionicons name="checkmark-circle-outline" size={16} color="#fff" />
-                      <Text style={styles.validerBtnText}>Marquer comme complété</Text>
+                      <Text style={styles.validerBtnText}>{t("Marquer comme complété")}</Text>
                     </TouchableOpacity>
                   )}
 
                   {defi.statut === 'COMPLETE' && (
                     <View style={styles.completedRow}>
                       <Ionicons name="checkmark-circle" size={16} color="#2E7D32" />
-                      <Text style={styles.completedText}>Défi complété ! 🎉</Text>
+                      <Text style={styles.completedText}>{t("Défi complété ! 🎉")}</Text>
                     </View>
                   )}
                 </TouchableOpacity>
@@ -242,8 +244,8 @@ export default function GamificationScreen() {
                     style={[styles.badgeCard, !badge.obtenu && styles.badgeCardLocked]}
                   >
                     <View style={[styles.badgeIconWrap, {
-                      backgroundColor: badge.obtenu ? nConf.bg : '#F5F5F5',
-                      borderColor: badge.obtenu ? nConf.color : '#DDD',
+                      backgroundColor: badge.obtenu ? bg(nConf.bg) : bg('#F5F5F5'),
+                      borderColor: badge.obtenu ? nConf.color : bd('#DDD'),
                     }]}>
                       {badge.obtenu
                         ? <Ionicons name={badge.icone || 'ribbon-outline'} size={28} color={nConf.color} />
@@ -251,16 +253,16 @@ export default function GamificationScreen() {
                       }
                     </View>
                     <Text style={[styles.badgeNom, !badge.obtenu && styles.badgeNomLocked]}>
-                      {badge.nom}
+                      {tr(badge.nom)}
                     </Text>
-                    <View style={[styles.niveauChip, { backgroundColor: badge.obtenu ? nConf.bg : '#F5F5F5' }]}>
-                      <Text style={[styles.niveauChipText, { color: badge.obtenu ? nConf.color : '#8A8A8A' }]}>
-                        {badge.niveau}
+                    <View style={[styles.niveauChip, { backgroundColor: badge.obtenu ? bg(nConf.bg) : bg('#F5F5F5') }]}>
+                      <Text style={[styles.niveauChipText, { color: badge.obtenu ? nConf.color : fg('#8A8A8A') }]}>
+                        {tr(badge.niveau)}
                       </Text>
                     </View>
                     {badge.obtenu
                       ? <Text style={styles.badgeDate}>✅ {formatDate(badge.dateObtention, { annee: true })}</Text>
-                      : <Text style={styles.badgeReqis}>{badge.pointsRequis} pts requis</Text>
+                      : <Text style={styles.badgeReqis}>{t('{n} pts requis', { n: badge.pointsRequis })}</Text>
                     }
                   </View>
                 );
@@ -274,7 +276,7 @@ export default function GamificationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(StyleSheet.create({
   container:          { flex: 1, backgroundColor: '#FFFFFF' },
   scrollView:         { backgroundColor: '#FFFFFF' },
   scrollContent:      { paddingBottom: 24, paddingTop: 10 },
@@ -348,4 +350,4 @@ const styles = StyleSheet.create({
 
   progressTrack:      { height: 6, backgroundColor: '#F0F0F0', borderRadius: 3, overflow: 'hidden', marginBottom: 4 },
   progressFill:       { height: '100%', borderRadius: 3 },
-});
+}));

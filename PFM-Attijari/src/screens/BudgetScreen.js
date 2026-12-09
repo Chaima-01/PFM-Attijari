@@ -4,12 +4,14 @@ import {
   ActivityIndicator, Modal, TextInput
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../components/Icon';
 import { COLORS, CATEGORY_CONFIG } from '../constants/categories';
 import { api } from '../services/api';
 import { Alert } from '../utils/alert';
 import { formatMontant, formatDate, formatMois } from '../utils/format';
 
+import { themed, bg, fg } from '../constants/theme';
+import { t, tr } from '../i18n';
 const MONTH = '2026-06';
 const CATEGORIES = ['Alimentation', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation'];
 const OBJECTIF_ICONES = ['airplane-outline', 'car-outline', 'home-outline', 'shield-outline', 'school-outline', 'heart-outline', 'wallet-outline'];
@@ -39,7 +41,7 @@ export default function BudgetScreen() {
     try {
       setLoading(true);
       const [budgetData, objectifData] = await Promise.all([
-        api.getBudgets(), api.getObjectifs(),
+        api.getBudgetProgression(MONTH), api.getObjectifs(),
       ]);
       setBudgets(Array.isArray(budgetData) ? budgetData : []);
       setObjectifs(Array.isArray(objectifData) ? objectifData : []);
@@ -73,28 +75,28 @@ export default function BudgetScreen() {
 
   // ── Handlers ──
   const handleCreateBudget = async () => {
-    if (!newBudget.plafond) return Alert.alert('Erreur', 'Veuillez entrer un plafond');
+    if (!newBudget.plafond) return Alert.alert(t('Erreur'), t('Veuillez entrer un plafond'));
     try {
       await api.createBudget({ ...newBudget, plafond: parseFloat(newBudget.plafond) });
       setShowBudgetModal(false);
       setNewBudget({ category: 'Alimentation', plafond: '', mois: MONTH });
       loadData();
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); Alert.alert(t('Erreur'), t("L'opération n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.")); }
   };
 
   const handleDeleteBudget = (id) => {
-    Alert.alert('Supprimer', 'Voulez-vous supprimer ce budget ?', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        await api.deleteBudget(id);
-        loadData();
+    Alert.alert(t('Supprimer'), t('Voulez-vous supprimer ce budget ?'), [
+      { text: t('Annuler'), style: 'cancel' },
+      { text: t('Supprimer'), style: 'destructive', onPress: async () => {
+        try { await api.deleteBudget(id); loadData(); }
+        catch (err) { console.error(err); Alert.alert(t('Erreur'), t("L'opération n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.")); }
       }},
     ]);
   };
 
   const handleCreateObjectif = async () => {
     if (!newObjectif.nom || !newObjectif.montantCible) {
-      return Alert.alert('Erreur', 'Remplissez tous les champs');
+      return Alert.alert(t('Erreur'), t('Remplissez tous les champs'));
     }
     try {
       await api.createObjectif({
@@ -105,34 +107,34 @@ export default function BudgetScreen() {
       setShowObjectifModal(false);
       setNewObjectif({ nom: '', montantCible: '', montantActuel: '0', dateEcheance: '', icone: 'wallet-outline' });
       loadData();
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); Alert.alert(t('Erreur'), t("L'opération n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.")); }
   };
 
   const handleDeleteObjectif = (id) => {
-    Alert.alert('Supprimer', 'Voulez-vous supprimer cet objectif ?', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        await api.deleteObjectif(id);
-        loadData();
+    Alert.alert(t('Supprimer'), t('Voulez-vous supprimer cet objectif ?'), [
+      { text: t('Annuler'), style: 'cancel' },
+      { text: t('Supprimer'), style: 'destructive', onPress: async () => {
+        try { await api.deleteObjectif(id); loadData(); }
+        catch (err) { console.error(err); Alert.alert(t('Erreur'), t("L'opération n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.")); }
       }},
     ]);
   };
 
   const handleVersement = async () => {
-    if (!versementMontant) return Alert.alert('Erreur', 'Entrez un montant');
+    if (!versementMontant) return Alert.alert(t('Erreur'), t('Entrez un montant'));
     try {
       await api.versementObjectif(selectedObjectif.id, parseFloat(versementMontant));
       setShowVersementModal(false);
       setVersementMontant('');
       setSelectedObjectif(null);
       loadData();
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); Alert.alert(t('Erreur'), t("L'opération n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.")); }
   };
 
   if (loading) return (
     <View style={styles.loadingContainer}>
       <ActivityIndicator size="large" color={COLORS.primary} />
-      <Text style={styles.loadingText}>Chargement...</Text>
+      <Text style={styles.loadingText}>{t("Chargement...")}</Text>
     </View>
   );
 
@@ -143,8 +145,8 @@ export default function BudgetScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.headerTitle}>Budget & Épargne</Text>
-            <Text style={styles.headerSub}>Suivi de {formatMois(MONTH)}</Text>
+            <Text style={styles.headerTitle}>{t("Budget & Épargne")}</Text>
+            <Text style={styles.headerSub}>{t('Suivi de {m}', { m: formatMois(MONTH) })}</Text>
           </View>
           <TouchableOpacity style={styles.refreshBtn} onPress={loadData}>
             <Ionicons name="refresh-outline" size={18} color={COLORS.primary} />
@@ -159,7 +161,7 @@ export default function BudgetScreen() {
           >
             <Ionicons name="pie-chart-outline" size={16} color={activeTab === 'budgets' ? '#fff' : '#888'} />
             <Text style={[styles.tabText, activeTab === 'budgets' && styles.tabTextActive]}>
-              Budgets ({budgets.length})
+              {t('Budgets ({n})', { n: budgets.length })}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -168,7 +170,7 @@ export default function BudgetScreen() {
           >
             <Ionicons name="flag-outline" size={16} color={activeTab === 'objectifs' ? '#fff' : '#888'} />
             <Text style={[styles.tabText, activeTab === 'objectifs' && styles.tabTextActive]}>
-              Objectifs ({objectifs.length})
+              {t('Objectifs ({n})', { n: objectifs.length })}
             </Text>
           </TouchableOpacity>
         </View>
@@ -183,26 +185,26 @@ export default function BudgetScreen() {
                   <Ionicons name="pie-chart-outline" size={20} color={COLORS.primary} />
                 </View>
                 <View style={styles.heroBadge}>
-                  <Text style={styles.heroBadgeText}>{summary.depassements} dépassement(s)</Text>
+                  <Text style={styles.heroBadgeText}>{t('{n} dépassement(s)', { n: summary.depassements })}</Text>
                 </View>
               </View>
-              <Text style={styles.heroTitle}>Aperçu global</Text>
+              <Text style={styles.heroTitle}>{t("Aperçu global")}</Text>
               <Text style={styles.heroText}>
-                Vous avez consommé {summary.tauxGlobal.toFixed(0)}% de vos plafonds ce mois.
+                {t('Vous avez consommé {p}% de vos plafonds ce mois.', { p: summary.tauxGlobal.toFixed(0) })}
               </Text>
               <View style={styles.kpiRow}>
                 <View style={styles.kpiItem}>
-                  <Text style={styles.kpiLabel}>PLAFONDS</Text>
+                  <Text style={styles.kpiLabel}>{t("PLAFONDS")}</Text>
                   <Text style={styles.kpiValue}>{formatAmount(summary.totalPlafond)}</Text>
                 </View>
                 <View style={styles.kpiDivider} />
                 <View style={styles.kpiItem}>
-                  <Text style={styles.kpiLabel}>DÉPENSÉ</Text>
+                  <Text style={styles.kpiLabel}>{t("DÉPENSÉ")}</Text>
                   <Text style={styles.kpiValue}>{formatAmount(summary.totalDepense)}</Text>
                 </View>
                 <View style={styles.kpiDivider} />
                 <View style={styles.kpiItem}>
-                  <Text style={styles.kpiLabel}>RESTANT</Text>
+                  <Text style={styles.kpiLabel}>{t("RESTANT")}</Text>
                   <Text style={styles.kpiValue}>{formatAmount(summary.totalRestant)}</Text>
                 </View>
               </View>
@@ -211,8 +213,8 @@ export default function BudgetScreen() {
             {/* Liste budgets */}
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Par catégorie</Text>
-                <Text style={styles.sectionHint}>Mois en cours</Text>
+                <Text style={styles.sectionTitle}>{t("Par catégorie")}</Text>
+                <Text style={styles.sectionHint}>{t("Mois en cours")}</Text>
               </View>
 
               {budgets.map(item => {
@@ -223,12 +225,12 @@ export default function BudgetScreen() {
                   <View key={item.id} style={styles.budgetCard}>
                     <View style={styles.budgetTopRow}>
                       <View style={styles.categoryWrap}>
-                        <View style={[styles.categoryIconBg, { backgroundColor: config.bg }]}>
+                        <View style={[styles.categoryIconBg, { backgroundColor: bg(config.bg) }]}>
                           <Ionicons name={config.icon} size={18} color={config.color} />
                         </View>
                         <View>
-                          <Text style={styles.categoryName}>{item.category}</Text>
-                          <Text style={styles.categorySub}>{item.depasse ? '⚠️ Budget dépassé' : '✅ Sous contrôle'}</Text>
+                          <Text style={styles.categoryName}>{tr(item.category)}</Text>
+                          <Text style={styles.categorySub}>{t(item.depasse ? '⚠️ Budget dépassé' : '✅ Sous contrôle')}</Text>
                         </View>
                       </View>
                       <View style={styles.amountCol}>
@@ -243,11 +245,11 @@ export default function BudgetScreen() {
                       <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: barColor }]} />
                     </View>
                     <View style={styles.budgetBottomRow}>
-                      <Text style={styles.bottomText}>{pct.toFixed(0)}% utilisé</Text>
+                      <Text style={styles.bottomText}>{t('{p}% utilisé', { p: pct.toFixed(0) })}</Text>
                       <Text style={[styles.bottomText, item.depasse ? styles.overrunText : styles.safeText]}>
                         {item.depasse
-                          ? `+${formatAmount(Math.abs(item.restant))} dépassé`
-                          : `${formatAmount(item.restant)} restants`
+                          ? t('+{m} dépassé', { m: formatAmount(Math.abs(item.restant)) })
+                          : t('{m} restants', { m: formatAmount(item.restant) })
                         }
                       </Text>
                     </View>
@@ -258,7 +260,7 @@ export default function BudgetScreen() {
               {/* Bouton ajouter budget */}
               <TouchableOpacity style={styles.addBtn} onPress={() => setShowBudgetModal(true)}>
                 <Ionicons name="add-circle-outline" size={20} color={COLORS.primary} />
-                <Text style={styles.addBtnText}>Ajouter un budget</Text>
+                <Text style={styles.addBtnText}>{t("Ajouter un budget")}</Text>
               </TouchableOpacity>
             </View>
           </>
@@ -277,23 +279,23 @@ export default function BudgetScreen() {
                   <Text style={styles.heroBadgeText}>{objectifs.length} objectif(s)</Text>
                 </View>
               </View>
-              <Text style={styles.heroTitle}>Progression totale</Text>
+              <Text style={styles.heroTitle}>{t("Progression totale")}</Text>
               <View style={[styles.progressTrack, { marginTop: 12 }]}> 
                 <View style={[styles.progressFill, { width: `${objectifTotal.taux}%`, backgroundColor: COLORS.primary }]} />
               </View>
               <View style={styles.kpiRow}>
                 <View style={styles.kpiItem}>
-                  <Text style={styles.kpiLabel}>CIBLE</Text>
+                  <Text style={styles.kpiLabel}>{t("CIBLE")}</Text>
                   <Text style={styles.kpiValue}>{formatAmount(objectifTotal.cible)}</Text>
                 </View>
                 <View style={styles.kpiDivider} />
                 <View style={styles.kpiItem}>
-                  <Text style={styles.kpiLabel}>ÉPARGNÉ</Text>
+                  <Text style={styles.kpiLabel}>{t("ÉPARGNÉ")}</Text>
                   <Text style={styles.kpiValue}>{formatAmount(objectifTotal.actuel)}</Text>
                 </View>
                 <View style={styles.kpiDivider} />
                 <View style={styles.kpiItem}>
-                  <Text style={styles.kpiLabel}>RESTANT</Text>
+                  <Text style={styles.kpiLabel}>{t("RESTANT")}</Text>
                   <Text style={styles.kpiValue}>{formatAmount(objectifTotal.reste)}</Text>
                 </View>
               </View>
@@ -302,8 +304,8 @@ export default function BudgetScreen() {
             {/* Liste objectifs */}
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Mes objectifs</Text>
-                <Text style={styles.sectionHint}>{objectifTotal.taux.toFixed(0)}% atteint</Text>
+                <Text style={styles.sectionTitle}>{t("Mes objectifs")}</Text>
+                <Text style={styles.sectionHint}>{t('{p}% atteint', { p: objectifTotal.taux.toFixed(0) })}</Text>
               </View>
 
               {objectifs.map(item => {
@@ -320,10 +322,10 @@ export default function BudgetScreen() {
                         </View>
                         <View>
                           <Text style={styles.categoryName}>{item.nom}</Text>
-                          <Text style={styles.categorySub}>Échéance : {formatDate(item.dateEcheance, { annee: true })}</Text>
+                          <Text style={styles.categorySub}>{t('Échéance : {d}', { d: formatDate(item.dateEcheance, { annee: true }) })}</Text>
                         </View>
                       </View>
-                      <Text style={[styles.goalProgress, { color: isComplete ? '#2E7D32' : COLORS.primary }]}>
+                      <Text style={[styles.goalProgress, { color: isComplete ? fg('#2E7D32') : COLORS.primary }]}>
                         {progress.toFixed(0)}%
                       </Text>
                       <TouchableOpacity onPress={() => handleDeleteObjectif(item.id)} style={styles.deleteBtn}>
@@ -334,7 +336,7 @@ export default function BudgetScreen() {
                     <View style={styles.progressTrack}>
                       <View style={[styles.progressFill, {
                         width: `${progress}%`,
-                        backgroundColor: isComplete ? '#2E7D32' : COLORS.primary
+                        backgroundColor: isComplete ? bg('#2E7D32') : COLORS.primary
                       }]} />
                     </View>
 
@@ -343,14 +345,14 @@ export default function BudgetScreen() {
                         {formatAmount(item.montantActuel)} / {formatAmount(item.montantCible)}
                       </Text>
                       <Text style={styles.goalRemaining}>
-                        {formatAmount(Math.max(item.montantCible - item.montantActuel, 0))} restants
+                        {t('{m} restants', { m: formatAmount(Math.max(item.montantCible - item.montantActuel, 0)) })}
                       </Text>
                     </View>
 
                     {isComplete ? (
                       <View style={styles.completedRow}>
                         <Ionicons name="checkmark-circle" size={16} color="#2E7D32" />
-                        <Text style={styles.completedText}>Objectif atteint ! 🎉</Text>
+                        <Text style={styles.completedText}>{t("Objectif atteint ! 🎉")}</Text>
                       </View>
                     ) : (
                       <TouchableOpacity
@@ -358,7 +360,7 @@ export default function BudgetScreen() {
                         onPress={() => { setSelectedObjectif(item); setShowVersementModal(true); }}
                       >
                         <Ionicons name="add-circle-outline" size={16} color="#fff" />
-                        <Text style={styles.versementBtnText}>Faire un versement</Text>
+                        <Text style={styles.versementBtnText}>{t("Faire un versement")}</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -368,7 +370,7 @@ export default function BudgetScreen() {
               {/* Bouton ajouter objectif */}
               <TouchableOpacity style={styles.addBtn} onPress={() => setShowObjectifModal(true)}>
                 <Ionicons name="add-circle-outline" size={20} color={COLORS.primary} />
-                <Text style={styles.addBtnText}>Ajouter un objectif</Text>
+                <Text style={styles.addBtnText}>{t("Ajouter un objectif")}</Text>
               </TouchableOpacity>
             </View>
           </>
@@ -381,13 +383,13 @@ export default function BudgetScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Nouveau budget</Text>
+              <Text style={styles.modalTitle}>{t("Nouveau budget")}</Text>
               <TouchableOpacity onPress={() => setShowBudgetModal(false)}>
                 <Ionicons name="close-circle" size={26} color="#6B6B6B" />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.modalLabel}>Catégorie</Text>
+            <Text style={styles.modalLabel}>{t("Catégorie")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
               {CATEGORIES.map(cat => (
                 <TouchableOpacity
@@ -396,16 +398,16 @@ export default function BudgetScreen() {
                   onPress={() => setNewBudget({ ...newBudget, category: cat })}
                 >
                   <Text style={[styles.catChipText, newBudget.category === cat && styles.catChipTextActive]}>
-                    {cat}
+                    {tr(cat)}
                   </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
 
-            <Text style={styles.modalLabel}>Plafond mensuel (DT)</Text>
+            <Text style={styles.modalLabel}>{t("Plafond mensuel (DT)")}</Text>
             <TextInput
               style={styles.modalInput}
-              placeholder="Ex: 200"
+              placeholder={t("Ex: 200")}
               keyboardType="numeric"
               value={newBudget.plafond}
               onChangeText={v => setNewBudget({ ...newBudget, plafond: v })}
@@ -413,11 +415,11 @@ export default function BudgetScreen() {
 
             <View style={styles.modalBtns}>
               <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowBudgetModal(false)}>
-                <Text style={styles.modalCancelText}>Annuler</Text>
+                <Text style={styles.modalCancelText}>{t("Annuler")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalConfirmBtn} onPress={handleCreateBudget}>
                 <Ionicons name="add-circle-outline" size={16} color="#fff" />
-                <Text style={styles.modalConfirmText}>Créer</Text>
+                <Text style={styles.modalConfirmText}>{t("Créer")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -429,47 +431,47 @@ export default function BudgetScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Nouvel objectif</Text>
+              <Text style={styles.modalTitle}>{t("Nouvel objectif")}</Text>
               <TouchableOpacity onPress={() => setShowObjectifModal(false)}>
                 <Ionicons name="close-circle" size={26} color="#6B6B6B" />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.modalLabel}>Nom de l'objectif</Text>
+            <Text style={styles.modalLabel}>{t("Nom de l'objectif")}</Text>
             <TextInput
               style={styles.modalInput}
-              placeholder="Ex: Voyage été, Voiture..."
+              placeholder={t("Ex: Voyage été, Voiture...")}
               value={newObjectif.nom}
               onChangeText={v => setNewObjectif({ ...newObjectif, nom: v })}
             />
 
-            <Text style={styles.modalLabel}>Montant cible (DT)</Text>
+            <Text style={styles.modalLabel}>{t("Montant cible (DT)")}</Text>
             <TextInput
               style={styles.modalInput}
-              placeholder="Ex: 2000"
+              placeholder={t("Ex: 2000")}
               keyboardType="numeric"
               value={newObjectif.montantCible}
               onChangeText={v => setNewObjectif({ ...newObjectif, montantCible: v })}
             />
 
-            <Text style={styles.modalLabel}>Montant déjà épargné (DT)</Text>
+            <Text style={styles.modalLabel}>{t("Montant déjà épargné (DT)")}</Text>
             <TextInput
               style={styles.modalInput}
-              placeholder="Ex: 500 (optionnel)"
+              placeholder={t("Ex: 500 (optionnel)")}
               keyboardType="numeric"
               value={newObjectif.montantActuel}
               onChangeText={v => setNewObjectif({ ...newObjectif, montantActuel: v })}
             />
 
-            <Text style={styles.modalLabel}>Date d'échéance</Text>
+            <Text style={styles.modalLabel}>{t("Date d'échéance")}</Text>
             <TextInput
               style={styles.modalInput}
-              placeholder="Ex: 2026-12-31"
+              placeholder={t("Ex: 2026-12-31")}
               value={newObjectif.dateEcheance}
               onChangeText={v => setNewObjectif({ ...newObjectif, dateEcheance: v })}
             />
 
-            <Text style={styles.modalLabel}>Icône</Text>
+            <Text style={styles.modalLabel}>{t("Icône")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
               {OBJECTIF_ICONES.map(icon => (
                 <TouchableOpacity
@@ -484,11 +486,11 @@ export default function BudgetScreen() {
 
             <View style={styles.modalBtns}>
               <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowObjectifModal(false)}>
-                <Text style={styles.modalCancelText}>Annuler</Text>
+                <Text style={styles.modalCancelText}>{t("Annuler")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalConfirmBtn} onPress={handleCreateObjectif}>
                 <Ionicons name="flag-outline" size={16} color="#fff" />
-                <Text style={styles.modalConfirmText}>Créer</Text>
+                <Text style={styles.modalConfirmText}>{t("Créer")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -501,7 +503,7 @@ export default function BudgetScreen() {
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <View>
-                <Text style={styles.modalTitle}>Versement</Text>
+                <Text style={styles.modalTitle}>{t("Versement")}</Text>
                 <Text style={styles.modalSubTitle}>{selectedObjectif?.nom}</Text>
               </View>
               <TouchableOpacity onPress={() => setShowVersementModal(false)}>
@@ -511,7 +513,7 @@ export default function BudgetScreen() {
 
             {selectedObjectif && (
               <View style={styles.versementInfo}>
-                <Text style={styles.versementInfoLabel}>Progression actuelle</Text>
+                <Text style={styles.versementInfoLabel}>{t("Progression actuelle")}</Text>
                 <Text style={styles.versementInfoValue}>
                   {formatAmount(selectedObjectif.montantActuel)} / {formatAmount(selectedObjectif.montantCible)}
                 </Text>
@@ -524,10 +526,10 @@ export default function BudgetScreen() {
               </View>
             )}
 
-            <Text style={styles.modalLabel}>Montant à verser (DT)</Text>
+            <Text style={styles.modalLabel}>{t("Montant à verser (DT)")}</Text>
             <TextInput
               style={styles.modalInput}
-              placeholder="Ex: 100.000"
+              placeholder={t("Ex: 100.000")}
               keyboardType="numeric"
               value={versementMontant}
               onChangeText={setVersementMontant}
@@ -535,11 +537,11 @@ export default function BudgetScreen() {
 
             <View style={styles.modalBtns}>
               <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowVersementModal(false)}>
-                <Text style={styles.modalCancelText}>Annuler</Text>
+                <Text style={styles.modalCancelText}>{t("Annuler")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalConfirmBtn} onPress={handleVersement}>
                 <Ionicons name="wallet-outline" size={16} color="#fff" />
-                <Text style={styles.modalConfirmText}>Verser</Text>
+                <Text style={styles.modalConfirmText}>{t("Verser")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -550,7 +552,7 @@ export default function BudgetScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(StyleSheet.create({
   container:          { flex: 1, backgroundColor: '#FFFFFF' },
   content:            { paddingBottom: 24 },
   loadingContainer:   { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
@@ -637,4 +639,4 @@ const styles = StyleSheet.create({
   modalCancelText:    { fontSize: 15, fontWeight: '600', color: '#6B6B6B' },
   modalConfirmBtn:    { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, borderRadius: 14, backgroundColor: '#FF6B00' },
   modalConfirmText:   { fontSize: 15, fontWeight: '700', color: '#fff' },
-});
+}));
