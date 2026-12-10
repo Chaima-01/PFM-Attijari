@@ -18,7 +18,7 @@ navigateur ──► Vercel
 | Fichier | Rôle |
 |---|---|
 | `infra/supabase/schema.sql` | crée les tables et insère les données de démo (à lancer une fois dans Supabase) |
-| `infra/supabase/migration_clients.sql` | ajoute la table `clients` et rattache chaque donnée à un client |
+| `server/migration_clients.sql` | ajoute la table `clients` et rattache chaque donnée à un client (appliquée aussi automatiquement par l'API si la table manque) |
 | `infra/supabase/import_clients.py` | importe les 10 000 clients et leurs opérations depuis `data-analysis/` |
 | `api/index.py` | point d'entrée de la fonction Vercel |
 | `server/app.py`, `server/db.py` | l'API (routes, calculs, accès à PostgreSQL, données filtrées par client) |
@@ -58,9 +58,11 @@ objectifs et défis. Les comptes viennent du dataset `data-analysis/clients_prop
    $env:DATABASE_URL = "postgresql://postgres.xxxx:MOT-DE-PASSE@aws-0-....pooler.supabase.com:5432/postgres?sslmode=require"
    .venv\Scripts\python.exe infra\supabase\import_clients.py
    ```
-   Le script applique `migration_clients.sql`, importe les clients et leurs opérations
+   Le script applique `server/migration_clients.sql`, importe les clients et leurs opérations
    (quelques secondes), puis donne à chaque compte le mot de passe de démonstration
    **Attijari2026**. Il peut être relancé sans créer de doublons.
+   Sans cet import, l'API crée elle-même la table `clients` au premier appel : seuls le
+   compte démo `C00000` et les nouvelles inscriptions fonctionnent alors.
 3. Comptes pour tester : `C04254` (Youssef Gharbi, 58 opérations) ou `C00000` (client démo
    avec budgets, objectifs et défis), mot de passe `Attijari2026`. La connexion accepte aussi
    l'e-mail du client.

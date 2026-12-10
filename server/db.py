@@ -7,6 +7,7 @@ En serverless (Vercel), on passe par le « transaction pooler » de Supabase (po
 les requêtes préparées n'y sont pas supportées, d'où prepare_threshold=None.
 """
 import os
+from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row
@@ -30,11 +31,38 @@ TABLES = {
 _connexion = None
 
 
+MIGRATION = Path(__file__).with_name("migration_clients.sql")
+MOT_DE_PASSE_DEMO = "Attijari2026"
+_base_prete = False
+
+
+def _preparer_base(conn):
+    """Si la base n'a jamais reçu l'import des clients (infra/supabase/import_clients.py), applique
+    la migration pour que l'application démarre quand même : le compte démo C00000 reçoit le mot
+    de passe de démonstration et les inscriptions fonctionnent. Vérifié une fois par processus."""
+    from server.auth import hacher_mot_de_passe
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('public.clients') IS NOT NULL AS ok")
+        if not cur.fetchone()["ok"]:
+            with conn.transaction():
+                cur.execute("SELECT pg_advisory_xact_lock(4242)")  # deux démarrages simultanés : un seul migre
+                cur.execute(MIGRATION.read_text(encoding="utf-8"))
+        cur.execute("SELECT 1 FROM clients WHERE client_id = 'C00000' AND mot_de_passe IS NULL")
+        if cur.fetchone():
+            cur.execute("UPDATE clients SET mot_de_passe = %s WHERE client_id = 'C00000' AND mot_de_passe IS NULL",
+                        (hacher_mot_de_passe(MOT_DE_PASSE_DEMO),))
+
+
 def _connecter():
+    global _base_prete
     url = os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("Variable d'environnement DATABASE_URL manquante")
-    return psycopg.connect(url, autocommit=True, prepare_threshold=None, row_factory=dict_row)
+    conn = psycopg.connect(url, autocommit=True, prepare_threshold=None, row_factory=dict_row)
+    if not _base_prete:
+        _preparer_base(conn)
+        _base_prete = True
+    return conn
 
 
 def requete(sql, params=()):
@@ -112,12 +140,13 @@ def comptes_par_identifiant(identifiant):
 
 
 def creer_client(infos, mot_de_passe_hache):
-    """Crée un compte avec le prochain identifiant libre (C10001, C10002…) et le renvoie."""
+    """Crée un compte avec le prochain identifiant libre à partir de C20001 (les clients du dataset vont
+    jusqu'à C10058 : une inscription faite avant l'import ne prend jamais l'identifiant d'un client importé)."""
     for _ in range(5):  # deux inscriptions simultanées peuvent viser le même numéro : on réessaie
         ligne = requete("""
             INSERT INTO clients (client_id, prenom, nom, email, telephone, ville, date_inscription,
                                  type_compte, mot_de_passe)
-            SELECT 'C' || LPAD((COALESCE(MAX(SUBSTRING(client_id FROM 2)::INT), 0) + 1)::TEXT, 5, '0'),
+            SELECT 'C' || LPAD((GREATEST(COALESCE(MAX(SUBSTRING(client_id FROM 2)::INT), 0), 20000) + 1)::TEXT, 5, '0'),
                    %s, %s, %s, %s, %s, TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), 'Courant', %s
             FROM clients WHERE client_id ~ '^C[0-9]+$'
             ON CONFLICT (client_id) DO NOTHING
