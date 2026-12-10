@@ -1,0 +1,90 @@
+﻿client_id,nom,prenom,sexe,date_naissance,age,ville,email,telephone,date_inscription,revenu_mensuel,situation_familiale,nb_enfants,type_compte,motif_rejet
+,Chaabane,Fatma,F,05-25-1964,,Tunis,fatma.chaabane161@example.com,+216 95 204 570,20190207,,Divorcé(e),1,Courant,identifiant client manquant
+,Mejri,Fares,M,1993-07-11,32,Kairouan,fares.mejri30@example.net,(49) 955293,25-09-17,2198.398,Marié(e),1,Courant,identifiant client manquant
+,Riahi,Mehdi,M,1994-01-12,32,Sfax,mehdi.riahi997@mail.example,21644433526,07-09-2015,3478.977,Marié(e),1,Premium,identifiant client manquant
+,Mansouri,omar,M,,23,Tunis,omar.mansouri651@example.com,+216 20 329 318,2016-10-15,2469.763,Marié(e),3,Courant,identifiant client manquant
+,Riahi,Fatma,F,,24,Sfax,fatma.riahi421@example.net,(48) 008183,2020-08-27,"2 328,397",Célibataire,0,Courant,identifiant client manquant
+,Jlassi,Mehdi,M,2000-12-16,25,Nabeul,mehdi.jlassi309@mail.example,0021647258124,15-03-15,,Célibataire,0,Courant,identifiant client manquant
+,Dridi,Fatma,F,02-13-1954,72,Kairouan,"fatma,dridi830@example.com",+216 53 774 632,20250718,1888.537,Marié(e),1,Courant,identifiant client manquant
+,Baccouche,Mehdi,,1991-10-07,34,Ariana,mehdi.baccouche152@example.com,+216 46 695 138,21/06/2021,6867.39,Divorcé(e),2,Premium,identifiant client manquant
+C00228,Ellouze,Mariem,F,,69,Gabès,mariem.ellouze325@example.org,+21655029207,2023-11-22,1977.837,Marié(e),0,Courant,"même identifiant, informations différentes"
+C00539,Ben Ali,Rania,F,1976-01-25,50,Tunis,rania.benali97@mail.example,+21655476465,2016-01-29,3722.282,Célibataire,0,Courant,"même identifiant, informations différentes"
+C00917,Chaabane,Salma,F,2002-10-13,23,Sfax,salma.chaabane22@example.org,+21694489933,2022-10-19,3302.67,Célibataire,0,Épargne,"même identifiant, informations différentes"
+C01195,Mejri,Sonia,F,1997-11-25,28,Nabeul,sonia.mejri901@example.com,+21699861425,2018-05-24,2359.974,Marié(e),1,Courant,"même identifiant, informations différentes"
+C01861,Gharbi,Fatma,F,1953-06-24,73,Sousse,fatma.gharbi688@example.net,,2026-01-20,2066.212,Célibataire,,,"même identifiant, informations différentes"
+C01912,Chaabane,Rim,F,1982-07-29,43,Kairouan,rim.chaabane421@example.org,,2025-09-06,,Célibataire,0,Courant,"même identifiant, informations différentes"
+C02358,Gharbi,Chaima,F,1952-06-02,74,Sfax,chaima.gharbi979@mail.example,+21646613761,2025-01-25,2010.925,Marié(e),1,Épargne,"même identifiant, informations différentes"
+C02493,Sassi,Sami,M,1982-05-03,44,Sfax,sami.sassi933@mail.example,,2021-04-17,1891.608,Marié(e),,Courant,"même identifiant, informations différentes"
+C02759,Trabelsi,Sarra,F,1965-06-28,61,Tunis,sarra.trabelsi409@example.com,+21645877803,2024-05-17,2484.749,Marié(e),2,Courant,"même identifiant, informations différentes"
+C03481,Gharbi,Fares,M,1979-05-14,47,Monastir,fares.gharbi401@example.com,+21652230254,2017-05-12,3086.366,Célibataire,0,Épargne,"même identifiant, informations différentes"
+C03703,Zouari,Mohamed,M,1981-03-01,45,Tunis,mohamed.zouari596@mail.example,,2025-09-26,,Marié(e),0,Courant,"même identifiant, informations différentes"
+C04033,Jebali,Sarra,F,1957-02-26,69,Sfax,sarra.jebali820@example.net,,2016-09-05,1407.206,Marié(e),1,Épargne,"même identifiant, informations différentes"
+C04846,Jebali,Aymen,M,1965-11-03,60,,aymen.jebali536@example.com,+21697269061,2026-04-13,916.628,Célibataire,0,Épargne,"même identifiant, informations différentes"
+C05893,Bouazizi,Youssef,M,1998-10-21,27,Kairouan,youssef.bouazizi245@example.org,+21642774965,2024-07-30,1870.261,Célibataire,,Épargne,"même identifiant, informations différentes"
+C06401,Mejri,Amine,M,2004-06-30,22,Kairouan,amine.mejri469@mail.example,+21657806099,2022-05-25,3860.639,Marié(e),0,Épargne,"même identifiant, informations différentes"
+C06510,Ferchichi,Nizar,M,1976-11-13,49,Bizerte,nizar.ferchichi599@example.net,+21620914913,2016-02-26,3095.02,Veuf(ve),3,Courant,"même identifiant, informations différentes"
+C07827,Mejri,Rim,F,1984-01-09,42,Tunis,rim.mejri525@mail.example,+21641925641,2022-03-04,1295.069,Marié(e),2,Courant,"même identifiant, informations différentes"
+C08334,Dridi,Fares,M,,54,Nabeul,fares.dridi672@example.com,+21657420579,2018-06-26,4043.0,Célibataire,0,Premium,"même identifiant, informations différentes"
+C08700,Kammoun,Asma,F,1975-08-10,50,Sfax,asma.kammoun559@example.com,+21653607553,2020-02-23,6011.361,Célibataire,0,Premium,"même identifiant, informations différentes"
+C08702,Hammami,Mohamed,,1976-01-20,50,Kairouan,mohamed.hammami146@example.org,+21640269456,,,Marié(e),1,Courant,"même identifiant, informations différentes"
+C08843,Ellouze,Aymen,M,1994-02-21,32,Tunis,aymen.ellouze800@example.org,+21696864180,2023-08-10,2278.248,Marié(e),0,Épargne,"même identifiant, informations différentes"
+C10001,Mansouri,Yasmine,F,1973-07-08,52,Sousse,yasmine.mansouri661@example.net,,2020-05-05,2170.968,Divorcé(e),2,,même personne sous un autre identifiant
+C10006,Mansouri,Asma,F,1973-10-08,52,Tunis,asma.mansouri865@mail.example,+21691099644,,,Marié(e),4,Épargne,même personne sous un autre identifiant
+C10007,Jlassi,Sarra,F,2003-01-04,23,Tunis,sarra.jlassi544@mail.example,,2026-03-18,2978.742,Célibataire,0,Courant,même personne sous un autre identifiant
+C10008,Mansouri,Fatma,F,1998-10-15,27,Tunis,fatma.mansouri89@example.com,+21694381419,2017-04-28,693.667,Marié(e),2,Courant,même personne sous un autre identifiant
+C10009,Mansouri,Rim,F,1996-03-07,30,Monastir,rim.mansouri954@example.com,+21648993017,2018-12-26,1422.891,Marié(e),0,Épargne,même personne sous un autre identifiant
+C10010,Ellouze,Ahmed,M,2004-11-27,21,Nabeul,ahmed.ellouze208@example.net,,2024-08-06,1659.82,Célibataire,0,Courant,même personne sous un autre identifiant
+C10011,Baccouche,Asma,F,1959-11-05,66,Kairouan,asma.baccouche158@example.com,,2025-10-02,1038.151,Marié(e),1,Courant,même personne sous un autre identifiant
+C10012,Zouari,Ahmed,M,1967-05-30,59,Monastir,ahmed.zouari229@mail.example,+21640521076,2021-07-02,6845.027,Marié(e),1,Courant,même personne sous un autre identifiant
+C10013,Chaabane,Sami,M,1966-05-26,60,Tunis,sami.chaabane903@example.net,+21629487981,2018-07-29,2036.673,Marié(e),0,Épargne,même personne sous un autre identifiant
+C10014,Gharbi,Omar,M,1994-03-04,32,Kairouan,omar.gharbi235@example.org,+21642353746,2019-09-24,1584.819,Célibataire,0,Courant,même personne sous un autre identifiant
+C10016,Jebali,Amine,M,1989-04-13,37,Sfax,amine.jebali511@example.org,+21699532249,2017-03-06,750.28,Marié(e),3,Courant,même personne sous un autre identifiant
+C10017,Mansouri,Nour,F,1955-11-18,70,,nour.mansouri477@mail.example,,2018-01-29,,Célibataire,0,,même personne sous un autre identifiant
+C10018,Bouazizi,Bilel,M,1999-07-09,26,Ariana,bilel.bouazizi808@example.com,+21657888757,2025-09-28,4778.343,,0,Premium,même personne sous un autre identifiant
+C10019,Masmoudi,Fares,,1956-12-20,69,Gabès,fares.masmoudi161@mail.example,+21623836568,2025-06-07,1101.412,Marié(e),2,Courant,même personne sous un autre identifiant
+C10020,Ben Ali,Emna,F,1974-05-29,52,Kairouan,emna.benali90@mail.example,,2025-04-28,1600.175,Célibataire,0,Épargne,même personne sous un autre identifiant
+C10021,Trabelsi,Hamza,M,1963-08-28,62,Kairouan,hamza.trabelsi535@example.net,,2016-10-05,2367.736,Célibataire,0,Courant,même personne sous un autre identifiant
+C10023,Bouazizi,Amine,M,1968-06-27,58,Bizerte,amine.bouazizi981@example.org,,2022-10-31,2061.81,Divorcé(e),0,Courant,même personne sous un autre identifiant
+C10024,Ayari,Emna,F,1984-03-06,42,Bizerte,emna.ayari208@example.net,,2019-12-05,10162.413,Célibataire,0,Premium,même personne sous un autre identifiant
+C10025,Mansouri,Ali,M,1992-01-31,34,Monastir,ali.mansouri917@example.net,+21626513814,2018-11-06,3392.364,Marié(e),2,Épargne,même personne sous un autre identifiant
+C10026,Ellouze,Skander,M,2002-04-06,24,Bizerte,skander.ellouze199@mail.example,,2021-08-18,1131.517,Célibataire,0,Courant,même personne sous un autre identifiant
+C10027,Jebali,Olfa,F,1984-01-10,42,Sfax,olfa.jebali984@example.com,,2025-10-14,1372.0,Célibataire,0,Épargne,même personne sous un autre identifiant
+C10028,Jebali,Bilel,M,1975-07-19,50,Kairouan,bilel.jebali108@example.com,+21698485592,2019-08-09,1731.915,Célibataire,0,Épargne,même personne sous un autre identifiant
+C10029,Ben Ali,Chaima,F,1997-12-19,28,Tunis,chaima.benali464@example.com,,,2585.611,,3,Courant,même personne sous un autre identifiant
+C10030,Jebali,Emna,F,1954-02-21,72,Kairouan,emna.jebali288@mail.example,,2021-04-25,1391.864,Célibataire,0,Épargne,même personne sous un autre identifiant
+C10031,Sassi,Amine,M,1968-11-10,57,Tunis,amine.sassi955@example.org,,2018-05-01,1935.034,Marié(e),,Courant,même personne sous un autre identifiant
+C10032,Ben Ali,Salma,F,1985-06-09,41,Tunis,salma.benali307@mail.example,+21641171195,2021-01-17,1769.193,Marié(e),5,Courant,même personne sous un autre identifiant
+C10033,Ben Ali,Nour,F,1974-10-12,51,Sousse,nour.benali513@example.net,+21694740467,2025-09-23,2579.196,Marié(e),2,Courant,même personne sous un autre identifiant
+C10034,Bouazizi,Mariem,F,1989-11-25,36,Gabès,mariem.bouazizi109@mail.example,+21698441514,2015-03-02,2885.315,Marié(e),0,Courant,même personne sous un autre identifiant
+C10035,Chaabane,Nizar,M,1964-09-24,61,Tunis,nizar.chaabane513@example.com,,2020-04-09,1300.0,Divorcé(e),1,Courant,même personne sous un autre identifiant
+C10036,Baccouche,Mehdi,,1961-12-28,64,Gabès,mehdi.baccouche136@mail.example,,2022-05-21,2080.065,Marié(e),2,Épargne,même personne sous un autre identifiant
+C10037,Dridi,Omar,M,1960-09-15,65,Tunis,omar.dridi666@example.com,,2016-03-21,3217.042,Marié(e),0,Courant,même personne sous un autre identifiant
+C10038,Bouzid,Chaima,F,1964-11-22,61,Sousse,chaima.bouzid846@mail.example,,2025-11-05,1316.035,Célibataire,0,Courant,même personne sous un autre identifiant
+C10039,Trabelsi,Skander,M,1976-03-16,50,Tunis,skander.trabelsi402@example.org,,2017-11-26,1000.0,Marié(e),0,Épargne,même personne sous un autre identifiant
+C10040,Jebali,Sarra,F,1982-06-27,44,Sfax,sarra.jebali521@example.net,+21698104279,2024-11-08,972.035,Célibataire,0,Épargne,même personne sous un autre identifiant
+C10041,Trabelsi,Aymen,M,1985-05-11,41,Tunis,aymen.trabelsi401@example.net,,2022-02-09,4236.711,Célibataire,0,Premium,même personne sous un autre identifiant
+C10042,Jlassi,Amine,M,1962-11-24,63,Ariana,amine.jlassi256@example.com,,2017-03-20,,Divorcé(e),1,Courant,même personne sous un autre identifiant
+C10043,Gharbi,Mariem,F,1974-03-14,52,Sousse,mariem.gharbi504@example.com,,2017-08-20,2079.969,Divorcé(e),1,Épargne,même personne sous un autre identifiant
+C10044,Khelifi,Ahmed,M,1962-01-02,64,Nabeul,ahmed.khelifi976@example.org,+21623109846,2018-02-07,3761.168,Divorcé(e),0,Épargne,même personne sous un autre identifiant
+C10046,Sassi,Sarra,F,1950-09-07,75,Sfax,sarra.sassi470@mail.example,,2020-04-09,2822.528,Divorcé(e),,Épargne,même personne sous un autre identifiant
+C10047,Ellouze,Aymen,M,1969-06-10,57,Monastir,aymen.ellouze77@example.com,+21695993951,2021-03-27,3712.0,Marié(e),4,Premium,même personne sous un autre identifiant
+C10048,Jebali,Asma,F,1966-04-12,60,Tunis,asma.jebali503@example.net,+21650997980,2015-04-01,1396.59,Célibataire,0,Courant,même personne sous un autre identifiant
+C10049,Chaabane,Hiba,F,1969-07-16,56,Sfax,hiba.chaabane126@example.org,+21620011027,2023-03-08,4457.579,Marié(e),2,Courant,même personne sous un autre identifiant
+C10051,Khelifi,Mehdi,M,1952-02-20,74,Kairouan,mehdi.khelifi603@example.net,,2017-04-21,1335.252,Célibataire,0,Courant,même personne sous un autre identifiant
+C10052,Hammami,Amira,F,1958-02-20,68,Sousse,amira.hammami631@example.org,,2023-08-31,5191.433,Marié(e),1,Courant,même personne sous un autre identifiant
+C10054,Mejri,Ines,F,1950-02-15,76,Sfax,ines.mejri306@example.net,,2020-06-30,4965.166,Célibataire,0,Courant,même personne sous un autre identifiant
+C10055,Mansouri,Amine,M,1992-04-18,34,Tunis,amine.mansouri706@example.com,,2020-04-05,1131.08,Célibataire,,Épargne,même personne sous un autre identifiant
+C10056,Jlassi,Walid,M,1983-08-18,42,Sousse,walid.jlassi634@example.com,+21622675869,2016-04-14,5438.998,Marié(e),0,Courant,même personne sous un autre identifiant
+C10057,Mansouri,Asma,F,1961-12-29,64,Monastir,asma.mansouri222@mail.example,,2024-03-15,1499.519,Célibataire,0,Courant,même personne sous un autre identifiant
+C10059,Gharbi,Emna,F,1967-11-12,58,Ariana,emna.gharbi908@example.net,+21652234369,2020-06-19,3267.179,Marié(e),3,Courant,même personne sous un autre identifiant
+C10060,Masmoudi,Ines,F,1991-03-22,35,Kairouan,ines.masmoudi949@example.org,,2026-03-07,1941.88,Célibataire,0,Courant,même personne sous un autre identifiant
+C10061,Mejri,Ahmed,M,1967-04-18,59,Monastir,ahmed.mejri319@example.org,,2016-06-19,4583.451,,0,Épargne,même personne sous un autre identifiant
+C10062,Mejri,Rania,F,1962-08-16,63,Ariana,rania.mejri110@mail.example,,2015-12-14,2016.532,Célibataire,0,Courant,même personne sous un autre identifiant
+C10063,Mejri,Youssef,M,1987-02-15,39,Bizerte,youssef.mejri148@example.com,,2017-01-29,11100.0,Célibataire,0,Premium,même personne sous un autre identifiant
+C10064,Ayari,Hiba,F,1983-06-09,43,Bizerte,hiba.ayari981@mail.example,+21696429990,2023-07-01,1848.256,Célibataire,0,Courant,même personne sous un autre identifiant
+C10065,Jlassi,Olfa,F,1973-05-12,53,Tunis,olfa.jlassi661@example.com,,2022-10-14,2343.735,Célibataire,,Courant,même personne sous un autre identifiant
+C10066,Bouzid,Karim,M,1955-04-03,71,Sfax,karim.bouzid716@example.com,,2022-06-11,1667.259,Marié(e),0,Courant,même personne sous un autre identifiant
+C10067,Bouazizi,Rania,F,1958-02-08,68,Tunis,rania.bouazizi783@example.com,+21654374647,2026-04-25,1362.619,Marié(e),2,Courant,même personne sous un autre identifiant
+C10068,Dridi,Amine,M,1970-11-11,55,Sfax,amine.dridi925@example.org,,2018-11-30,2113.638,Marié(e),0,Épargne,même personne sous un autre identifiant
+C10069,Jlassi,Mohamed,M,1998-07-04,27,Sfax,mohamed.jlassi134@example.com,,2018-01-05,,Marié(e),0,Premium,même personne sous un autre identifiant
+C10070,Bouzid,Sarra,F,1957-07-13,68,Ariana,sarra.bouzid728@example.org,+21695934840,2019-01-04,4619.832,Marié(e),,Premium,même personne sous un autre identifiant
