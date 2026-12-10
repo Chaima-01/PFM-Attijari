@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, StyleSheet, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
+import { CLAVIER } from '../utils/clavier';
 import { Ionicons } from './Icon';
 import { themed } from '../constants/theme';
 import { t } from '../i18n';
@@ -73,7 +74,7 @@ export default function DefiModal({ visible, defi, onFermer, onEnregistrer }) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onFermer}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView behavior={CLAVIER} style={styles.overlay}>
         <View style={styles.card}>
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={styles.header}>
@@ -133,7 +134,7 @@ export default function DefiModal({ visible, defi, onFermer, onEnregistrer }) {
             </View>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
