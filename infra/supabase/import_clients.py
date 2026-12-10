@@ -4,7 +4,7 @@ Utilisation (depuis la racine du dépôt) :
     DATABASE_URL="postgresql://..." python infra/supabase/import_clients.py
 
 Étapes :
-  1. crée les tables si besoin (schema.sql), puis applique migration_clients.sql ;
+  1. crée les tables si besoin (schema.sql), puis applique server/migration_clients.sql ;
   2. importe clients_propres.csv (mise à jour si le client existe déjà) ;
   3. remplace les opérations importées par celles de transactions_propres.csv ;
   4. donne le mot de passe de démonstration aux comptes qui n'en ont pas encore.
@@ -83,7 +83,7 @@ def main():
             print("Tables absentes : exécution de schema.sql")
             cur.execute((ICI / "schema.sql").read_text(encoding="utf-8"))
         print("Migration clients…")
-        cur.execute((ICI / "migration_clients.sql").read_text(encoding="utf-8"))
+        cur.execute((RACINE / "server" / "migration_clients.sql").read_text(encoding="utf-8"))
 
         print("Import des clients…")
         cur.execute("CREATE TEMP TABLE clients_csv (LIKE clients INCLUDING DEFAULTS) ON COMMIT DROP")

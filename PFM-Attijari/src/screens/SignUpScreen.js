@@ -28,7 +28,7 @@ function Champ({ label, icon, aide, ...props }) {
   );
 }
 
-// Page « Créer un compte » : le client reçoit un nouvel identifiant (C10001…) et est connecté aussitôt.
+// Page « Créer un compte » : le client reçoit un nouvel identifiant (C20001…) et est connecté aussitôt.
 export default function SignUpScreen({ onRetour }) {
   const [f, setF] = useState({ prenom: '', nom: '', email: '', telephone: '', ville: '', motDePasse: '', confirmation: '' });
   const [visible, setVisible] = useState(false);
