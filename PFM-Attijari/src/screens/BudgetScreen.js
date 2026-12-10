@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Modal, TextInput
+  ActivityIndicator, Modal, TextInput, KeyboardAvoidingView,
 } from 'react-native';
+import { CLAVIER } from '../utils/clavier';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '../components/Icon';
 import { COLORS, CATEGORY_CONFIG } from '../constants/categories';
@@ -13,7 +14,7 @@ import { formatMontant, formatDate, formatMois } from '../utils/format';
 import { themed, bg, fg } from '../constants/theme';
 import { t, tr } from '../i18n';
 const MONTH = '2026-06';
-const CATEGORIES = ['Alimentation', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation'];
+const CATEGORIES = ['Alimentation', 'Restaurants', 'Shopping', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation'];
 const OBJECTIF_ICONES = ['airplane-outline', 'car-outline', 'home-outline', 'shield-outline', 'school-outline', 'heart-outline', 'wallet-outline'];
 
 const formatAmount = (value) => formatMontant(value);
@@ -380,8 +381,9 @@ export default function BudgetScreen() {
 
       {/* ── Modal Budget ── */}
       <Modal visible={showBudgetModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={CLAVIER} style={styles.modalOverlay}>
           <View style={styles.modalCard}>
+           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t("Nouveau budget")}</Text>
               <TouchableOpacity onPress={() => setShowBudgetModal(false)}>
@@ -422,14 +424,16 @@ export default function BudgetScreen() {
                 <Text style={styles.modalConfirmText}>{t("Créer")}</Text>
               </TouchableOpacity>
             </View>
+           </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ── Modal Objectif ── */}
       <Modal visible={showObjectifModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={CLAVIER} style={styles.modalOverlay}>
           <View style={styles.modalCard}>
+           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t("Nouvel objectif")}</Text>
               <TouchableOpacity onPress={() => setShowObjectifModal(false)}>
@@ -493,14 +497,16 @@ export default function BudgetScreen() {
                 <Text style={styles.modalConfirmText}>{t("Créer")}</Text>
               </TouchableOpacity>
             </View>
+           </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ── Modal Versement ── */}
       <Modal visible={showVersementModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={CLAVIER} style={styles.modalOverlay}>
           <View style={styles.modalCard}>
+           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.modalHeader}>
               <View>
                 <Text style={styles.modalTitle}>{t("Versement")}</Text>
@@ -544,8 +550,9 @@ export default function BudgetScreen() {
                 <Text style={styles.modalConfirmText}>{t("Verser")}</Text>
               </TouchableOpacity>
             </View>
+           </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
     </SafeAreaView>
@@ -619,7 +626,7 @@ const styles = themed(StyleSheet.create({
   addBtnText:         { fontSize: 14, fontWeight: '600', color: '#FF6B00' },
 
   modalOverlay:       { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  modalCard:          { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 44 },
+  modalCard:          { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 44, maxHeight: '92%' },
   modalHeader:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 18 },
   modalTitle:         { fontSize: 18, fontWeight: '700', color: '#0A0A0A' },
   modalSubTitle:      { fontSize: 13, color: '#6B6B6B', marginTop: 3 },

@@ -5,7 +5,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '../components/Icon';
 import { api } from '../services/api';
-import { formatMontant, formatDate } from '../utils/format';
+import { formatMontant, formatDate, formatNombre } from '../utils/format';
+import CategoryIcon from '../components/CategoryIcon';
 
 import { themed, bg, fg } from '../constants/theme';
 import { t, tr } from '../i18n';
@@ -13,6 +14,7 @@ export default function AIScreen({ navigation }) {
   const [score, setScore]             = useState(null);
   const [solde, setSolde]             = useState(null);
   const [recommandations, setReco]    = useState(null);
+  const [anomalies, setAnomalies]     = useState(null);  // null : service indisponible (ex. Docker)
   const [loading, setLoading]         = useState(true);
 
   useEffect(() => { loadData(); }, []);
@@ -35,6 +37,12 @@ export default function AIScreen({ navigation }) {
     try {
       recoData = await api.getRecommandations();
     } catch (e) { console.error('Reco erreur:', e); }
+
+    let anomaliesData = null;
+    try {
+      anomaliesData = await api.getAnomalies();
+    } catch { /* route absente du backend Spring Boot : section masquée */ }
+    setAnomalies(anomaliesData);
 
     setScore(scoreData);
     setSolde(soldeData);
@@ -62,15 +70,7 @@ export default function AIScreen({ navigation }) {
 
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')}
-            accessibilityRole="button"
-            accessibilityLabel={t("Retour")}
-          >
-            <Ionicons name="arrow-back" size={22} color="#0A0A0A" />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { flex: 1, marginLeft: 12 }]}>{t("Intelligence Financière")}</Text>
+          <Text style={[styles.headerTitle, { flex: 1 }]}>{t("Intelligence Financière")}</Text>
           <TouchableOpacity style={styles.refreshBtn} onPress={loadData}>
             <Ionicons name="refresh-outline" size={18} color="#FF6B00" />
           </TouchableOpacity>
@@ -176,6 +176,42 @@ export default function AIScreen({ navigation }) {
           </View>
         )}
 
+        {/* Dépenses inhabituelles (Isolation Forest) */}
+        {anomalies && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t("Dépenses inhabituelles")}</Text>
+            <Text style={styles.sectionSub}>{t("Détectées par l'IA en comparant chaque dépense à vos habitudes.")}</Text>
+            {anomalies.length === 0 ? (
+              <View style={[styles.anomalieOk, { backgroundColor: bg('#E8FBF5') }]}>
+                <Ionicons name="shield-checkmark-outline" size={20} color={fg('#047857')} />
+                <Text style={[styles.anomalieOkText, { color: fg('#047857') }]}>
+                  {t("Aucune dépense inhabituelle : vos dépenses correspondent à vos habitudes.")}
+                </Text>
+              </View>
+            ) : anomalies.map(a => (
+              <View key={a.id} style={styles.anomalieCard}>
+                <CategoryIcon category={a.category} size={16} />
+                <View style={{ flex: 1 }}>
+                  <View style={styles.anomalieHaut}>
+                    <Text style={styles.anomalieMarchand} numberOfLines={1}>{a.merchant || tr(a.category)}</Text>
+                    <Text style={styles.anomalieMontant}>{formatMontant(a.amount, { signe: true })}</Text>
+                  </View>
+                  <Text style={styles.anomalieMeta}>{tr(a.category)} • {formatDate(a.date, { annee: true })}</Text>
+                  <View style={styles.anomalieBas}>
+                    <View style={[styles.anomaliePill, { backgroundColor: bg('#FFF4E5') }]}>
+                      <Ionicons name="alert-circle-outline" size={12} color={fg('#B45309')} />
+                      <Text style={[styles.anomaliePillText, { color: fg('#B45309') }]}>{t("Inhabituel")}</Text>
+                    </View>
+                    <Text style={styles.anomalieDetail}>
+                      {t('{x}× votre dépense habituelle ({m})', { x: formatNombre(a.fois, 1), m: formatMontant(a.montantHabituel) })}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
         {/* Recommandations IA */}
         {recommandations?.recommandations && (
           <View style={styles.section}>
@@ -239,7 +275,6 @@ const styles = themed(StyleSheet.create({
   loadingText:        { marginTop: 12, color: '#6B6B6B', fontSize: 14 },
 
   header:             { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  backBtn:            { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
   headerTitle:        { fontSize: 22, fontWeight: '700', color: '#0A0A0A' },
   refreshBtn:         { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFF4EE', alignItems: 'center', justifyContent: 'center' },
 
@@ -279,6 +314,20 @@ const styles = themed(StyleSheet.create({
   predRow:            { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#F0F0F0' },
   predDate:           { fontSize: 12, color: '#6B6B6B' },
   predValue:          { fontSize: 13, fontWeight: '700' },
+
+  // Dépenses inhabituelles
+  sectionSub:         { fontSize: 12, color: '#6B6B6B', marginTop: -8, marginBottom: 12 },
+  anomalieOk:         { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 14 },
+  anomalieOkText:     { flex: 1, fontSize: 13, fontWeight: '600' },
+  anomalieCard:       { flexDirection: 'row', gap: 12, backgroundColor: '#F8F8F8', borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#F0F0F0' },
+  anomalieHaut:       { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  anomalieMarchand:   { flex: 1, fontSize: 14, fontWeight: '700', color: '#0A0A0A' },
+  anomalieMontant:    { fontSize: 14, fontWeight: '700', color: '#C62828' },
+  anomalieMeta:       { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
+  anomalieBas:        { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  anomaliePill:       { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  anomaliePillText:   { fontSize: 11, fontWeight: '700' },
+  anomalieDetail:     { fontSize: 12, color: '#6B6B6B' },
 
   // Recommandations
   recoCard:           { flexDirection: 'row', backgroundColor: '#F8F8F8', borderRadius: 14, padding: 14, marginBottom: 10, gap: 12, borderWidth: 1, borderColor: '#F0F0F0' },

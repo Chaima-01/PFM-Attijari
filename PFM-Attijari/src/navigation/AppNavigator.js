@@ -26,26 +26,26 @@ export const linking = {
     screens: {
       Main: {
         screens: {
-          Accueil:      '',
-          Dashboard:    'analyses',
-          Transactions: 'transactions',
-          Budget:       'budget',
-          Profil:       'profil',
+          Accueil:   '',
+          Dashboard: 'analyses',
+          IA:        'ia',
+          Budget:    'budget',
+          Profil:    'profil',
         },
       },
-      IA:           'ia',
+      Transactions: 'transactions',
       Chat:         'assistant',
       Gamification: 'defis',
     },
   },
 };
 
-const TAB_LABELS = { Dashboard: 'Analyses', Transactions: 'Opérations' };
+const TAB_LABELS = { Dashboard: 'Analyse', IA: 'IA' };
 
 const TAB_ICONS = {
   Accueil:      { active: 'home',          inactive: 'home-outline' },
   Dashboard:    { active: 'bar-chart',     inactive: 'bar-chart-outline' },
-  Transactions: { active: 'receipt',       inactive: 'receipt-outline' },
+  IA:           { active: 'sparkles',      inactive: 'sparkles-outline' },
   Budget:       { active: 'wallet',        inactive: 'wallet-outline' },
   Profil:       { active: 'person-circle', inactive: 'person-circle-outline' },
 };
@@ -78,7 +78,7 @@ function TabNavigator() {
     >
       <Tab.Screen name="Accueil"      component={HomeScreen} />
       <Tab.Screen name="Dashboard"    component={DashboardScreen} />
-      <Tab.Screen name="Transactions" component={TransactionsScreen} />
+      <Tab.Screen name="IA"           component={AIScreen} options={{ tabBarAccessibilityLabel: t('Intelligence Financière') }} />
       <Tab.Screen name="Budget"       component={BudgetScreen} />
       <Tab.Screen name="Profil"       component={ProfileScreen} />
     </Tab.Navigator>
@@ -89,7 +89,7 @@ export default function AppNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Main"         component={TabNavigator} />
-      <Stack.Screen name="IA"           component={AIScreen} />
+      <Stack.Screen name="Transactions" component={TransactionsScreen} />
       <Stack.Screen name="Chat"         component={ChatScreen} />
       <Stack.Screen name="Gamification" component={GamificationScreen} />
     </Stack.Navigator>

@@ -4,8 +4,29 @@
     {
       "name": "pfm-frontend-web",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "cd PFM-Attijari && set CI=1&& set BROWSER=none&& npx expo start --web --port 8081"],
+      "runtimeArgs": [
+        "/c",
+        "cd PFM-Attijari && set CI=1&& set BROWSER=none&& npx expo start --web --port 8081"
+      ],
       "port": 8081
+    },
+    {
+      "name": "pfm-api-local",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set DATABASE_URL=postgresql://postgres:local@localhost:5433/pfm&& set PYTHONIOENCODING=utf-8&& .venv\\Scripts\\python.exe -m uvicorn api.index:app --port 8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "pfm-frontend-web-connexion",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd PFM-Attijari && set CI=1&& set BROWSER=none&& set EXPO_PUBLIC_API_PORT=8000&& npx expo start --web --port 8082"
+      ],
+      "port": 8082
     }
   ]
 }

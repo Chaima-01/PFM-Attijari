@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, TextInput,
-  Keyboard, KeyboardAvoidingView, Platform,
+  Keyboard, KeyboardAvoidingView, Platform, Pressable,
 } from 'react-native';
 import { Ionicons } from './Icon';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -9,9 +9,12 @@ import { api } from '../services/api';
 import { Alert } from '../utils/alert';
 import { formatMontant, formatDate } from '../utils/format';
 import { THEME, themed } from '../constants/theme';
+import { getMode } from '../settings';
+import { CLAVIER } from '../utils/clavier';
 
 import { t, tr } from '../i18n';
-const CATEGORIES = ['Alimentation', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation', 'Autres'];
+const CATEGORIES = ['Alimentation', 'Restaurants', 'Shopping', 'Transport', 'Factures', 'Abonnements', 'Santé', 'Loisirs', 'Éducation', 'Autres'];
+
 
 const aujourdhui = () => new Date().toISOString().split('T')[0];
 const VIDE = { merchant: '', category: 'Alimentation', amount: '', date: aujourdhui(), description: '', type: 'depense' };
@@ -78,9 +81,13 @@ export default function AddTransactionModal({ visible, onClose, onAdded, solde }
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={fermer}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={Keyboard.dismiss}>
+      <KeyboardAvoidingView behavior={CLAVIER} style={{ flex: 1 }}>
+        <View style={styles.overlay}>
+          {/* Le fond sombre ferme le clavier. Il est à côté du formulaire, pas autour :
+              sinon, sur téléphone, toucher un champ fermait aussitôt le clavier. */}
+          <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} accessible={false} />
           <View style={styles.sheet}>
+           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.handle} />
             <View style={styles.header}>
               <Text style={styles.titre}>{t("Nouvelle transaction")}</Text>
@@ -145,27 +152,47 @@ export default function AddTransactionModal({ visible, onClose, onAdded, solde }
             )}
 
             <Text style={styles.label}>{t("Date")}</Text>
-            <TouchableOpacity style={[styles.champ, styles.dateChamp]} onPress={() => setShowDatePicker(true)}>
-              <Text style={{ fontSize: 15, color: THEME.textH1 }}>{formatDate(tx.date, { annee: true })}</Text>
-              <Ionicons name="calendar-outline" size={18} color={THEME.primary} />
-            </TouchableOpacity>
-            {showDatePicker && (
-              <DateTimePicker
-                value={new Date(tx.date)}
-                mode="date"
-                display="default"
-                onChange={(event, date) => {
-                  setShowDatePicker(false);
-                  if (date) setTx(t => ({ ...t, date: date.toISOString().split('T')[0] }));
-                }}
-              />
+            {Platform.OS === 'web' ? (
+              // Le sélecteur de date natif n'existe pas sur le web : on utilise celui du navigateur.
+              React.createElement('input', {
+                type: 'date',
+                value: tx.date,
+                max: aujourdhui(),
+                'aria-label': t('Date'),
+                onChange: (e) => { if (e.target.value) setTx(v => ({ ...v, date: e.target.value })); },
+                style: {
+                  border: `1px solid ${THEME.border}`, borderRadius: 12, padding: '12px 14px',
+                  fontSize: 16, color: THEME.textH1, backgroundColor: THEME.surface,
+                  fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', marginBottom: 12,
+                  colorScheme: getMode() === 'sombre' ? 'dark' : 'light',
+                },
+              })
+            ) : (
+              <>
+                <TouchableOpacity style={[styles.champ, styles.dateChamp]} onPress={() => setShowDatePicker(true)}>
+                  <Text style={{ fontSize: 15, color: THEME.textH1 }}>{formatDate(tx.date, { annee: true })}</Text>
+                  <Ionicons name="calendar-outline" size={18} color={THEME.primary} />
+                </TouchableOpacity>
+                {showDatePicker && (
+                  <DateTimePicker
+                    value={new Date(tx.date)}
+                    mode="date"
+                    display="default"
+                    onChange={(event, date) => {
+                      setShowDatePicker(false);
+                      if (date) setTx(t => ({ ...t, date: date.toISOString().split('T')[0] }));
+                    }}
+                  />
+                )}
+              </>
             )}
 
             <TouchableOpacity style={[styles.submit, envoi && { opacity: 0.6 }]} onPress={ajouter} disabled={envoi}>
               <Text style={styles.submitTexte}>{t(envoi ? 'Ajout en cours…' : 'Ajouter la transaction')}</Text>
             </TouchableOpacity>
+           </ScrollView>
           </View>
-        </TouchableOpacity>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );

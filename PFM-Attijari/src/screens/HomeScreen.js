@@ -18,17 +18,17 @@ import { api } from '../services/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ErrorState from '../components/ErrorState';
 import { formatMontant, formatDate } from '../utils/format';
-import { PROFIL, nomComplet } from '../constants/profile';
+import { getProfil } from '../constants/profile';
 import { themed, bg, fg } from '../constants/theme';
 import { t, tr } from '../i18n';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 
 const QUICK_ACTIONS = [
-  { icon: 'swap-horizontal-outline', label: 'Virement', go: nav => nav.navigate('Main', { screen: 'Transactions', params: { filtre: 'Tous' } }) },
-  { icon: 'flash-outline',           label: 'Factures', go: nav => nav.navigate('Main', { screen: 'Transactions', params: { filtre: 'Factures' } }) },
+  { icon: 'swap-horizontal-outline', label: 'Virement', go: nav => nav.navigate('Transactions', { filtre: 'Tous' }) },
+  { icon: 'flash-outline',           label: 'Factures', go: nav => nav.navigate('Transactions', { filtre: 'Factures' }) },
   { icon: 'wallet-outline',          label: 'Budget',   go: nav => nav.navigate('Main', { screen: 'Budget' }) },
-  { icon: 'sparkles-outline',        label: 'Mon IA',   go: nav => nav.navigate('IA') },
+  { icon: 'receipt-outline',         label: 'Opérations', go: nav => nav.navigate('Transactions', { filtre: 'Tous' }) },
 ];
 
 const NOTIFICATIONS = [
@@ -75,8 +75,8 @@ export default function HomeScreen({ navigation }) {
   const CARDS = [
     {
       key: 'compte',
-      type: 'DÉPÔTS À VUE EN DINARS',
-      num: `${t('Compte')} ${PROFIL.compte}`,
+      type: getProfil().clientId ? t(`Compte ${getProfil().typeCompte}`).toUpperCase() : 'DÉPÔTS À VUE EN DINARS',
+      num: `${t('Compte')} ${getProfil().compte}`,
       soldeLabel: 'SOLDE DISPONIBLE',
       soldeValue: solde,
       depLabel: 'TOTAL DÉPENSES',
@@ -118,10 +118,10 @@ export default function HomeScreen({ navigation }) {
             accessibilityLabel={t("Ouvrir mon profil")}
             activeOpacity={0.7}
           >
-            <View style={styles.avatar}><Text style={styles.avatarText}>{PROFIL.initiales}</Text></View>
+            <View style={styles.avatar}><Text style={styles.avatarText}>{getProfil().initiales}</Text></View>
             <View>
               <Text style={styles.greeting}>{t("Bonjour 👋")}</Text>
-              <Text style={styles.name}>{nomComplet}</Text>
+              <Text style={styles.name}>{getProfil().nomComplet}</Text>
             </View>
           </TouchableOpacity>
           <View style={styles.headerRight}>
@@ -247,10 +247,15 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{t("Récentes")}</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Main', { screen: 'Transactions', params: { filtre: 'Tous' } })}>
+            <TouchableOpacity onPress={() => navigation.navigate('Transactions', { filtre: 'Tous' })}>
               <Text style={styles.seeAll}>{t("Voir tout")}</Text>
             </TouchableOpacity>
           </View>
+          {!loading && recent.length === 0 && (
+            <Text style={[styles.txMeta, { paddingVertical: 16, textAlign: 'center' }]}>
+              {t("Aucune opération pour l'instant. Ajoutez votre première opération depuis l'onglet Opérations.")}
+            </Text>
+          )}
           {recent.map(item => (
             <TouchableOpacity key={item.id} style={styles.txRow} activeOpacity={0.7}>
               <CategoryIcon category={item.category} size={16} />

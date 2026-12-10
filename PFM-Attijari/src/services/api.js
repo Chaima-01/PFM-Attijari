@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { getToken, fermerSession } from '../auth';
 
 const DEFAULT_PORT = process.env.EXPO_PUBLIC_API_PORT || '8080';
 
@@ -20,20 +21,37 @@ const getApiBaseUrl = () => {
 
 const BASE_URL = getApiBaseUrl();
 
-// Une seule fonction pour tous les appels : lève une erreur si le serveur refuse
-// (l'écran peut alors prévenir l'utilisateur au lieu d'échouer en silence).
-async function requete(chemin, { method = 'GET', body } = {}) {
+// Erreur HTTP avec le code (401, 404…) et le message renvoyé par l'API.
+export class ErreurApi extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+// Une seule fonction pour tous les appels : ajoute le jeton du client connecté et lève une
+// erreur si le serveur refuse (l'écran peut alors prévenir au lieu d'échouer en silence).
+async function requete(chemin, { method = 'GET', body, jeton = getToken() } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (jeton) headers.Authorization = `Bearer ${jeton}`;
   const res = await fetch(`${BASE_URL}${chemin}`, {
-    method,
-    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    method, headers, body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  if (!res.ok) throw new Error(`Erreur ${res.status} sur ${method} ${chemin}`);
+  if (!res.ok) {
+    let detail = '';
+    try { detail = (await res.json()).detail || ''; } catch {}
+    // Jeton expiré ou invalide pendant l'utilisation : retour à l'écran de connexion.
+    if (res.status === 401 && jeton) fermerSession();
+    throw new ErreurApi(res.status, detail || `Erreur ${res.status} sur ${method} ${chemin}`);
+  }
   const texte = await res.text();
   return texte ? JSON.parse(texte) : null;
 }
 
 export const api = {
+  // ── Connexion ──
+  login: (identifiant, motDePasse) => requete('/auth/login', { method: 'POST', body: { identifiant, motDePasse }, jeton: null }),
+  moi:   (jeton = getToken())     => requete('/auth/me', { jeton }),
+  inscription: (infos)            => requete('/auth/register', { method: 'POST', body: infos, jeton: null }),
+
   // ── Transactions ── (les plus récentes d'abord : l'API les renvoie dans l'ordre de création)
   getTransactions: async () => {
     const liste = await requete('/transactions');
@@ -57,7 +75,11 @@ export const api = {
   getGamification: () => requete('/gamification'),
   getDefis:        () => requete('/gamification/defis'),
   getBadges:       () => requete('/gamification/badges'),
+  getAnomalies:    ()   => requete('/ai/anomalies'),
   completerDefi:   id => requete(`/gamification/defis/${id}/completer`, { method: 'PUT' }),
+  createDefi:      defi => requete('/gamification/defis', { method: 'POST', body: defi }),
+  updateDefi:      (id, defi) => requete(`/gamification/defis/${id}`, { method: 'PUT', body: defi }),
+  deleteDefi:      id => requete(`/gamification/defis/${id}`, { method: 'DELETE' }),
 
   // ── Intelligence artificielle ──
   predictCategory:    description        => requete('/ai/category', { method: 'POST', body: { description } }),

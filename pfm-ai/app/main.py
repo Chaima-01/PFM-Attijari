@@ -12,6 +12,7 @@ from app.api.prevision          import router as solde_router
 from app.api.score              import router as score_router
 from app.api.recommandations    import router as reco_router
 from app.api.chat               import router as chat_router
+from app.api.anomalies          import router as anomalies_router
 from app.services.categorisation import train_model, MODEL_PATH
 
 
@@ -44,6 +45,7 @@ app.include_router(solde_router,    tags=["Prévision"])
 app.include_router(score_router,    tags=["Score"])
 app.include_router(reco_router,     tags=["Recommandations"])
 app.include_router(chat_router,     tags=["Chat IA"])
+app.include_router(anomalies_router, tags=["Dépenses inhabituelles"])
 
 @app.get("/")
 async def root():
